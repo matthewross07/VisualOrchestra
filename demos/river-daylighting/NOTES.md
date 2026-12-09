@@ -1,6 +1,8 @@
-# Taking the lid off: river daylighting in one minute
+# Taking the lid off: river daylighting in about a minute
 
-A one-minute silent explainer of river daylighting: taking a buried city stream out of its pipe. One invented city block, a stream in a concrete box under a curving street, a storm, and then the same storm after the lid comes off. It ends on what the 2011 review it starts from found: the benefits are plausible and few projects were measured. Then the viewer gets a slider and a storm.
+A silent explainer of river daylighting: taking buried city streams out of their pipes. It runs 64 seconds. It opens on a whole invented city whose streams are mostly dashed lines under the streets, goes down to one block for a storm before and after the lid comes off, then comes back up to watch stretch after stretch reopen while some stay under. It ends on what the 2011 review it starts from found: the benefits are plausible and few projects were measured. Then the viewer gets a slider and a storm, for the city or for the street.
+
+The city view was added on 2026-12-09, after the first version showed only the single block.
 
 | File | What it is |
 |---|---|
@@ -11,16 +13,20 @@ A one-minute silent explainer of river daylighting: taking a buried city stream 
 | Address | Shows |
 |---|---|
 | `index.html?t=20` | the story frozen at 20 s |
-| `index.html?t=999` | "Your turn", with the stream open |
-| `index.html?t=999&open=40&storm` | "Your turn" with 40% of the stream open, at the storm's peak |
-| `index.html?seed=11` | a different street |
+| `index.html?t=999` | "Your turn", over the city with every openable stream open |
+| `index.html?t=999&far=1&open=40&storm` | the city with 40% of its openable streams open, at the storm's peak |
+| `index.html?t=999&far=0&open=40&storm` | the same for the single street |
+| `index.html?seed=11` | a different city and street |
 
 ## What is real and what is invented
 
-The street, the buildings, the box and the flood are invented. The words on screen that name a real place are sourced below.
+The city, the street, the buildings, the boxes and the flood are invented. The words on screen that name a real place are sourced below.
 
 | | This page | Real ones |
 |---|---|---|
+| City | 3 km across, in 8 m squares; heights drawn 4×, stream corridors about 3× too wide so they can be seen | — |
+| Its streams | six that branch as they climb, about 16 to 24 km in all depending on the seed (23.7 km in the first one shown) | — |
+| Their fates | by number of stretches: a third never buried, a fifth built over, the rest in boxes under streets. In the first city that is 7.2 km open at the start, 18.2 km once every lid that can come off is off, and 5.5 km that stays under | invented; the starting share was chosen to sit near Baltimore's two-thirds |
 | Block | 288 m across, in 0.75 m squares; heights drawn 1.5× | — |
 | Street | 20 m wide, falling 6 mm per metre | Cheonggyecheon ran under a road and an elevated motorway |
 | Culvert | concrete box 3 m wide, 1.8 m high, 1.2 m under the paving | sizes vary widely; this one is made up |
@@ -32,6 +38,7 @@ The flood is a small steady-flow model, not a record:
 - Manning's equation gives what the box carries when full (21.9 m³/s, roughness 0.013) and how deep the storm runs in the open channel (1.84 m, roughness 0.035).
 - Whatever the box cannot carry runs down the street as a sheet (roughness 0.015), 0.35 m deep at the peak, and spreads to any ground lower than its surface.
 - Where the lid is off, all the flow is in the channel.
+- In the city, every stream gets the same box, the same channel and the same storm, whatever its size, and each stretch floods or not by itself. With nothing reopened the first city has 72 ha of street under water at the peak; with every openable stretch open, 17.5 ha, all of it over the stretches that were built on.
 
 ## Where the look came from
 
@@ -57,15 +64,19 @@ New for this page: a third way of drawing the land, `model` (flat card surfaces,
 |---|---|---|---|
 | "In Baltimore, two-thirds of the streams are underground." | 66% of all streams within Baltimore City were buried | Elmore & Kaushal 2008, abstract | yes |
 | "Seoul reopened 5.8 km in 2005." | 3.6 miles (5.84 km); completed 2005 | Robinson & Hopton 2011 | yes |
-| "Zürich, over 20 km since 1988." | first implementation in 1988; "over 21 km of daylighted brooks" | Khirfan, Peck & Mohtat 2020 | yes |
+| "Zürich has reopened over 20 km of brooks since 1988." | first implementation in 1988; "over 21 km of daylighted brooks" | Khirfan, Peck & Mohtat 2020 | yes |
 | "In Seoul, fish went from 4 species to 25. Counted before the work, and three years after." | fish species from 4 to 25 between 2003 and the end of 2008 | Robinson & Hopton 2011 | yes |
 | "A 2011 review called the evidence for the benefits sparse." | "the evidence for these impacts is sparse" | Wild et al. 2011, abstract | abstract only |
-| "three metres wide", m² of street under water, metres of stream open, "288 m block", "1.5×" | this page's own street | — | — |
+| "three metres wide", m² and hectares of street under water, metres and kilometres of stream in daylight, "288 m block", "3 km city", "1.5×", "3×", "4×" | this page's own street and city | — | — |
+| "Some stay under. In this city, the ones with buildings on top." | a rule of the invented city, not a sourced claim | — | — |
 
 ## What to be careful about
 
 - **The review says less than this page shows.** Wild et al. conclude that daylighting "can indeed" reduce flood risk and that the evidence is sparse. The page shows a flood disappearing completely. That is this model's answer for this street, not a finding.
 - **The flood model is generous to daylighting.** Real culverts fail at their inlets, from debris and from water backing up, and an opened reach can move a flood downstream instead of removing it. None of that is here. With part of the stream open, the page simply floods the part that is still boxed.
+- **The city is not a drainage network.** Streams are drawn as lines that branch, but no water is passed from one stretch to the next. A real box downstream of an opened reach still backs water up; here it does not. Every stream also carries the same storm, so a headwater floods as much street as a main stem.
+- **Why some streams stay under is invented.** The page says the ones with buildings on top stay buried, and makes that one stretch in five. That is a reasonable guess at one common obstacle, not a number from any city. Cost, land ownership, sewage in the pipe and steep ground are not modelled.
+- **The city opens with about 70% of its stream length buried**, close to the Baltimore figure on screen at that moment. The match is deliberate and the city is not Baltimore.
 - **Cheonggyecheon is an unusual example.** Its everyday flow is pumped, it replaced a motorway, and it cost several hundred million dollars. The page uses it for its length, date and fish count only.
 - **The fish count** is from the Landscape Architecture Foundation's brief. Who did the counting was not checked, because the brief's methods file would not open in the browser used.
 - **"Two-thirds of the streams"** is Baltimore City, as mapped by one study. It is not a figure for cities in general.
@@ -81,7 +92,7 @@ New for this page: a third way of drawing the land, `model` (flat card surfaces,
 
 ## Not checked
 
-Frames were looked at in headless Chrome at 1600 × 900 for twelve moments and five streets, and at 375 × 812 in one browser's device mode for two moments. The slider, the storm button and the sentence the page writes after a storm were exercised by script. Not checked: the story watched through at full speed (the test browser ran it slowly), other browsers, a real phone, a screen reader, or the opinion of anyone who has built one of these.
+Frames were looked at in headless Chrome at 1600 × 900 for twelve moments of the story, for four cities (seeds 3, 7, 11 and 42) and for the storm at both scales, and at 500 × 900 for four moments (headless Chrome will not go narrower). The story was stepped through both changes of scale by script, and the slider, the storm button, the city-and-street button and the sentence the page writes after a storm were exercised the same way. Not checked: the story watched through at full speed, including how the fade between city and street feels in motion (the test browser ran it slowly); other browsers; a real phone; a screen reader; or the opinion of anyone who has built one of these.
 
 ## Sources
 

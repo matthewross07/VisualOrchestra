@@ -2,7 +2,7 @@
 <html lang="en" data-look="daylight">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Taking the lid off: river daylighting in one minute</title>
+<title>Taking the lid off: river daylighting</title>
 <style>
 /* ---------- THE LOOK. Every colour, typeface and finish lives in this block; the page and the renderer both read it.
    Written from work/look.yml (visual-style/scripts/check_look.py --css), plus two surface colours for the card model. ---------- */
@@ -21,7 +21,7 @@
  color-scheme:light}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:400 18px/1.35 var(--text)}
-canvas{position:fixed;left:0;top:0;width:64vw;height:100vh;height:100dvh;touch-action:none;cursor:grab;outline:0;
+canvas{transition:none;position:fixed;left:0;top:0;width:64vw;height:100vh;height:100dvh;touch-action:none;cursor:grab;outline:0;
  mask:linear-gradient(90deg,#000 92%,transparent) intersect,linear-gradient(0deg,transparent 46px,#000 110px)}
 canvas:active{cursor:grabbing}
 main{position:fixed;right:0;top:0;width:36vw;height:100vh;height:100dvh;padding:5vh 4.5vw 4vh 0;display:flex;flex-direction:column}
@@ -38,6 +38,9 @@ svg text{fill:var(--ink3);font-size:13px;text-anchor:middle;user-select:none;-we
 #ground{fill:var(--wall)}#top{stroke:var(--road)}#banks{stroke:var(--green)}.w{fill:var(--water)}
 #box{fill:var(--ink);stroke:var(--road)}.house{fill:var(--card);stroke:var(--edge)}
 figcaption{font-size:13px;color:var(--ink3);max-width:480px;margin-top:4px}
+#key{display:none;font-size:13px;color:var(--ink2);margin:0}#key i{display:inline-block;width:30px;height:0;vertical-align:middle;margin:0 .5em 0 0}#key i+i,#key span{margin-left:1.4em}
+#key .dash{border-top:3px dashed var(--water)}#key .line{border-top:3px solid var(--water);box-shadow:0 2px 0 var(--green),0 -2px 0 var(--green)}
+#sect.far svg,#sect.far figcaption{display:none}#sect.far #key{display:block}
 .num{font-family:var(--display);font-size:clamp(26px,2.4vw,46px);font-weight:var(--display-weight);line-height:1.1;font-variant-numeric:tabular-nums;margin-top:2vh;letter-spacing:-.01em}
 .num small{font-family:var(--text);font-size:.42em;font-weight:400;color:var(--ink2);margin-left:.4em;letter-spacing:0}
 .bar{height:var(--bar-h);border-radius:var(--bar-r);background:var(--track);max-width:480px;margin-top:.8vh;overflow:hidden}
@@ -57,7 +60,7 @@ button:hover,button:focus-visible{color:var(--ink);border-color:var(--ink2);outl
  nav{margin-top:4px;justify-content:center}button{padding:6px 14px;font-size:14px}
  #label{left:22px;right:22px;max-width:none;bottom:7px;font-size:11px;text-align:center}}
 </style>
-<canvas tabindex="-1" aria-label="A model of one invented city block. A wide street curves through it, over a buried stream. Drag to turn it."></canvas>
+<canvas tabindex="-1" aria-label="A card model of an invented city and, close up, one of its streets. Dashed blue lines are streams buried under the paving; solid blue is a stream in daylight. Drag to turn it."></canvas>
 <main>
  <div id="words" aria-live="polite"><h1></h1><p></p></div>
  <div id="stage">
@@ -70,15 +73,16 @@ button:hover,button:focus-visible{color:var(--ink);border-color:var(--ink2);outl
     <text id="cap" x="230" y="56"></text>
    </svg>
    <figcaption>A section across the middle of the block, drawn to scale.</figcaption>
+   <p id="key"><i class="dash"></i>under the street<span></span><i class="line"></i>in daylight</p>
    <div class="num" id="wet"><b>0</b><small>m² of street under water</small></div>
    <div class="bar"><i id="fill"></i></div>
    <div class="num" id="len"><b>0</b><small></small></div>
    <input type="range" id="dial" min="0" max="100" value="0" aria-label="How much of the stream is open, in percent">
   </figure>
  </div>
- <nav><button id="play">Pause</button><button id="rainy">Send a storm</button><button id="fresh">New street</button><small></small></nav>
+ <nav><button id="play">Pause</button><button id="rainy">Send a storm</button><button id="scene">One street</button><button id="fresh">New city</button><small></small></nav>
 </main>
-<div id="label">An invented street, made by math in your browser. The flood is a simple model, not a record of any storm. Heights drawn 1.5×.</div>
+<div id="label">An invented city, made by math in your browser. Streams drawn 3× too wide, heights 4×. The flood is a simple model, not a record of any storm.</div>
 <div id="prog"></div>
 <script>
 'use strict';
@@ -89,19 +93,22 @@ if(frozen)document.documentElement.classList.add('frozen');
 const tok=k=>getComputedStyle(document.documentElement).getPropertyValue('--'+k).trim();             // one token of the look
 const rgb=k=>(tok(k).match(/[\d.]+/g)||[0,0,0]).slice(0,3).map(v=>v/255), v3=k=>`vec3(${rgb(k).map(v=>v.toFixed(4))})`;
 
-/* ---------- 1. THE STREET: a grid of buildings, one wide street that curves, and a stream in a box under it ---------- */
-const N=384, CELL=.75, NN=N*N;                              // 384 x 384 cells, each 0.75 m across: a block 288 m wide
-const VX=1.5, UX=2/(N*CELL), YS=VX*UX, BASE=-.07;          // heights drawn 1.5 x; world units per metre across and up; underside of the model
-const SLOPE=.006, FRONT=4;                                  // the street falls 6 mm per metre toward the viewer; its height at the near edge (m)
+/* ---------- 1. TWO WORLDS: one street, close up, and the whole city it belongs to. Both use the same rules. ---------- */
+const N=384, NN=N*N;                                        // each world is 384 x 384 cells
+const VX=1.5, UX=2/(N*.75), YS=VX*UX, BASE=-.07;            // the street's heights are drawn 1.5 x; world units per metre across and up; underside of the model
+const SLOPE=.006, FRONT=4;                                  // the ground falls 6 mm per metre toward the viewer; its height at the near edge (m)
 const ROAD=10, HALF=11, BACK=13;                            // half-width of the street; of the opened corridor; distance buildings keep from the stream (m)
 const BOXW=3, BOXH=1.8, COVER=1.2, DEEP=COVER+BOXH;         // the culvert: width, height, ground over it; so its floor is 3 m down (m)
 const N_BOX=.013, N_ROAD=.015, N_CHAN=.035;                 // Manning roughness: concrete box, paving, a planted channel
-const Q_DAY=.4, Q_STORM=40;                                 // everyday flow and the storm's peak (m³/s). Invented.
-const RAMP=.03;                                             // the lid comes off over this share of the stream's length
-const f32=n=>new Float32Array(n);
-const gnd=f32(NN), dM=f32(NN), bH=f32(NN), tint=f32(NN), tree=f32(NN), texH=f32(NN*4), texK=f32(NN*4);
-const cRow=f32(N), eRow=f32(N), sRow=f32(N), mRow=f32(N);  // per row: stream's column, street height, share of length from the near end, metres from the near end
-let seed, rnd, LEN, wetMax=1;
+const Q_DAY=.4, Q_STORM=40;                                 // everyday flow and the storm's peak in every stream (m³/s). Invented.
+const f32=n=>new Float32Array(n), texH=f32(NN*4);
+const world=(CELL,k,DW,ramp)=>({CELL,k,DW,ramp,gnd:f32(NN),dR:f32(NN),bH:f32(NN),tint:f32(NN),tree:f32(NN),wC:f32(NN),eZ:f32(N),K:f32(NN*4),pts:[],G:[],LEN:0,wetMax:1});
+const street=world(.75,1,1,.03);                            // 0.75 m cells: a block 288 m wide, drawn true to scale across
+const city=world(8,.25,3.2,.012);                           // 8 m cells: 3 km wide. Heights are stored at a quarter, which draws them 4 x; streams are drawn 3.2 x too wide
+// in each world: gnd ground height (m), dR distance to the nearest stream (m), bH building height, wC when the lid over the nearest stream comes off (0..1; -1 always open, 9 never),
+// eZ street height per row, K the picture's copy, pts [when, metres] along every stream, G the dashed lines
+const cRow=f32(N), sRow=f32(N), mRow=f32(N);                // the street's stream, per row: its column, share of length from the near end, metres from the near end
+let seed, rnd;
 
 const chan=a=>a<2?DEEP:a<3?mix(DEEP,2,a-2):a<6.5?2:a<HALF?mix(2,0,ss(6.5,HALF,a)):0;   // depth of the open channel below the street, a metres from its centre
 const manning=(n,A,P)=>A*(A/P)**(2/3)*SLOPE**.5/n;          // flow in m³/s for a wetted area (m²) and perimeter (m)
@@ -110,45 +117,81 @@ function carry(y){let A=0,P=0,was=DEEP-chan(0);            // flow the open chan
  for(let a=.05;a<HALF;a+=.1){const bed=DEEP-chan(a),d=y-bed;if(d>0){A+=d*.2;P+=2*hypot(.1,bed-was)}was=bed}
  return manning(N_CHAN,A,max(P,.01))}
 function stage(Q){let lo=0,hi=DEEP+1;for(let i=0;i<22;i++){const m=(lo+hi)/2;carry(m)<Q?lo=m:hi=m}return hi}   // and the other way round
+const Pt=(W,x,z)=>[(x+.5)/N*2-1,(W.eZ[clamp(round(z),0,N-1)]*W.k+.12)*YS,(z+.5)/N*2-1];   // a point on the paving
 
-function birth(s){
- seed=s;let q=s;rnd=()=>{q=q+0x6D2B79F5|0;let t=Math.imul(q^q>>>15,1|q);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
- const p1=rnd()*6.28,p2=rnd()*6.28,a1=.07+.05*rnd(),side=rnd()<.5?-1:1;
- const col=z=>N/2+N*(side*a1*sin(z/N*2.6+p1)+.03*sin(z/N*6.1+p2));         // the stream's course, back to front
- LEN=0;for(let z=N-1;z>=0;z--){cRow[z]=col(z);const k=col(z+.5)-col(z-.5);if(z<N-1)LEN+=hypot(1,k)*CELL;mRow[z]=LEN}
- for(let z=0;z<N;z++){sRow[z]=mRow[z]/LEN;eRow[z]=FRONT+SLOPE*mRow[z]}
- bH.fill(0);tree.fill(0);
- for(let z=0,i=0;z<N;z++){const k=col(z+.5)-col(z-.5),c=1/hypot(1,k);
-  for(let x=0;x<N;x++,i++){dM[i]=(x-cRow[z])*CELL*c;gnd[i]=eRow[z]+min(1.2,.02*max(0,abs(dM[i])-ROAD))}}
- const PITCH=64,ST=13,B=PITCH-ST,ox=floor(rnd()*PITCH),oz=floor(rnd()*PITCH);  // street grid: 48 m from street to street, streets 10 m wide
+function houses(W,PITCH,ST,least,edge,free,tall){            // a street grid of buildings, left out wherever free(i) says the ground is taken
+ const B=PITCH-ST,ox=floor(rnd()*PITCH),oz=floor(rnd()*PITCH);W.bH.fill(0);
  for(let bz=-1;bz*PITCH<N;bz++)for(let bx=-1;bx*PITCH<N;bx++){
   const X=bx*PITCH+ox,Z=bz*PITCH+oz,sx=rnd()<.7?floor(mix(.35,.65,rnd())*B):B,sz=rnd()<.7?floor(mix(.35,.65,rnd())*B):B;
   for(const[x0,x1,z0,z1]of[[0,sx,0,sz],[sx,B,0,sz],[0,sx,sz,B],[sx,B,sz,B]]){
-   const tall=6+3*floor(rnd()*4),tn=rnd(),gap=rnd()<.5?2:0,yard=rnd()<.2;if(x1-x0<6||z1-z0<6||yard)continue;
+   const up=tall(),tn=rnd(),gap=rnd()<.5?max(1,least>>2):0,yard=rnd()<.2;if(x1-x0<least||z1-z0<least||yard)continue;
    const cells=[];let all=0;
-   for(let z=Z+z0+gap;z<Z+z1;z++)for(let x=X+x0+gap;x<X+x1;x++){all++;if(x<6||z<6||x>N-7||z>N-7)continue;const i=z*N+x;if(abs(dM[i])>BACK)cells.push(i)}
-   if(cells.length>all*.4)for(const i of cells){bH[i]=tall;tint[i]=tn}}}        // a building mostly in the way of the street is left out
- for(let m=6;m<LEN-5;m+=10+8*rnd())for(const sd of[-1,1]){if(rnd()<.25)continue;                       // trees wait along both banks
-  let z=N-1;while(z>0&&mRow[z]<m)z--;const a=sd*(7.3+2.4*rnd()),R=1.9+rnd()*.8,T=3+1.6*rnd(),cx=cRow[z]+a/CELL,r=R/CELL;
-  for(let zz=max(0,floor(z-r));zz<=min(N-1,z+r);zz++)for(let xx=max(0,floor(cx-r));xx<=min(N-1,cx+r);xx++){
-   const d=hypot(xx-cx,zz-z)/r;if(d<1)tree[zz*N+xx]=max(tree[zz*N+xx],T*(1-d*d)**.5)}}
- for(let i=0,j=0;i<NN;i++){const x=i%N,z=floor(i/N);texK[j++]=min(x,z,N-1-x,N-1-z);texK[j++]=abs(dM[i]);texK[j++]=bH[i];texK[j++]=bH[i]?tint[i]:-tree[i]}
- const keep=[S.open,S.storm];S.open=0;S.storm=1;shape();wetMax=max(S.wet,1);[S.open,S.storm]=keep}
+   for(let z=Z+z0+gap;z<Z+z1;z++)for(let x=X+x0+gap;x<X+x1;x++){all++;if(x<edge||z<edge||x>N-1-edge||z>N-1-edge)continue;const i=z*N+x;if(free(i))cells.push(i)}
+   if(cells.length>all*.4)for(const i of cells){W.bH[i]=up;W.tint[i]=tn}}}}        // a building mostly in the way of a stream is left out
+function finish(W){                                         // ground from the streams, then the picture's copy and the worst flood this world can have
+ for(let i=0,j=0;i<NN;i++){const x=i%N,z=floor(i/N);W.gnd[i]=W.eZ[z]+min(1.2,.02*max(0,W.dR[i]-ROAD));
+  W.K[j++]=min(x,z,N-1-x,N-1-z);W.K[j++]=W.dR[i]/W.DW;W.K[j++]=W.bH[i]*W.k;W.K[j++]=W.bH[i]?W.tint[i]:-W.tree[i]}
+ W.LEN=W.pts.reduce((a,p)=>a+p[1],0);
+ const keep={...S};Object.assign(S,{far:W==city?1:0,open:0,copen:0,storm:1});shape();W.wetMax=max(S.wet,1);Object.assign(S,keep)}
 
-const S={open:0,storm:0,rain:0,ghost:0,wet:0,deep:0,flood:0,full:0};   // the state. wet, deep, flood and full are measured from it by shape()
-function shape(){                                          // the ground and the water, from how much lid is off and how hard it storms
- const arg=S.open*(1+2*RAMP)-RAMP,Q=Q_DAY+(Q_STORM-Q_DAY)*S.storm,over=max(0,Q-Q_BOX);
+function oneStreet(W){                                      // a wide street that curves through the grid, over a stream in a box
+ const p1=rnd()*6.28,p2=rnd()*6.28,a1=.07+.05*rnd(),side=rnd()<.5?-1:1;
+ const col=z=>N/2+N*(side*a1*sin(z/N*2.6+p1)+.03*sin(z/N*6.1+p2));         // the stream's course, back to front
+ let len=0;W.pts=[];for(let z=N-1;z>=0;z--){cRow[z]=col(z);const k=hypot(1,col(z+.5)-col(z-.5))*W.CELL;if(z<N-1)len+=k;mRow[z]=len;W.pts.push([0,k])}
+ for(let z=0;z<N;z++){sRow[z]=mRow[z]/len;W.eZ[z]=FRONT+SLOPE*mRow[z];W.pts[N-1-z][0]=sRow[z]}
+ W.tree.fill(0);
+ for(let z=0,i=0;z<N;z++){const c=1/hypot(1,col(z+.5)-col(z-.5));for(let x=0;x<N;x++,i++){W.dR[i]=abs(x-cRow[z])*W.CELL*c;W.wC[i]=sRow[z]}}
+ houses(W,64,13,6,6,i=>W.dR[i]>BACK,()=>6+3*floor(rnd()*4));                 // 48 m from street to street, streets 10 m wide, two to five storeys
+ for(let m=6;m<len-5;m+=10+8*rnd())for(const sd of[-1,1]){if(rnd()<.25)continue;   // trees wait along both banks
+  let z=N-1;while(z>0&&mRow[z]<m)z--;const a=sd*(7.3+2.4*rnd()),R=1.9+rnd()*.8,T=3+1.6*rnd(),cx=cRow[z]+a/W.CELL,r=R/W.CELL;
+  for(let zz=max(0,floor(z-r));zz<=min(N-1,z+r);zz++)for(let xx=max(0,floor(cx-r));xx<=min(N-1,cx+r);xx++){
+   const d=hypot(xx-cx,zz-z)/r;if(d<1)W.tree[zz*N+xx]=max(W.tree[zz*N+xx],T*(1-d*d)**.5)}}
+ W.G=[];for(let z=N-1;z>=2;z-=2)W.G.push(...Pt(W,cRow[z],z),sRow[z],...Pt(W,cRow[z-2],z-2),sRow[z-2],mRow[z],mRow[z-2]);
+ finish(W)}
+
+function wholeCity(W){                                      // many streams. Each walks uphill from its mouth and sprouts branches; then each stretch gets a fate
+ const own=new Int16Array(NN),lines=[],kind=new Uint8Array(NN);let id=0;
+ const mark=(q,v)=>{for(let b=-5;b<=5;b++)for(let a=-5;a<=5;a++){const X=round(q[0])+a,Z=round(q[1])+b;if(X>=0&&Z>=0&&X<N&&Z<N&&!own[Z*N+X])own[Z*N+X]=v}};
+ function walk(x,z,ang,len,rank){const me=++id,p=[[x,z]];let turn=0;
+  for(let s=1;s<len;s++){turn=turn*.9+(rnd()-.5)*.05;ang=clamp(ang+turn-ang*.012,-1.25,1.25);x+=sin(ang);z-=cos(ang);
+   if(x<16||x>N-17||z<16)break;const o=own[round(z)*N+round(x)];if(s>16&&o&&o!=me)break;      // stop short of another stream
+   p.push([x,z]);if(s>16)mark(p[s-16],me)}
+  p.forEach(q=>mark(q,me));if(p.length>14)lines.push({p,rank,ang})}
+ for(let i=0;i<6;i++)walk(N*(.1+.16*i)+(rnd()-.5)*24,N-1,(rnd()-.5)*.5,N*(.45+.5*rnd()),0);
+ for(let n=0;n<lines.length;n++){const{p,rank}=lines[n];if(rank>1)continue;
+  for(let s=22+floor(rnd()*28);s<p.length-12;s+=38+floor(rnd()*46)){const a=Math.atan2(p[s][0]-p[s-1][0],p[s-1][1]-p[s][1]);
+   walk(p[s][0],p[s][1],clamp(a+(rnd()<.5?-1:1)*(.7+.4*rnd()),-1.4,1.4),50+rnd()*110,rank+1)}}
+ const segs=[];for(const{p}of lines)for(let i=0;i<p.length-1;){const L=min(p.length-1-i,36+floor(rnd()*26));segs.push(p.slice(i,i+(p.length-1-i-L<14?p.length:L)+1));i+=segs[segs.length-1].length-1}
+ const order=segs.map((_,i)=>[rnd(),i]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]),nOpen=round(segs.length*.33),nBuilt=round(segs.length*.2),nCan=segs.length-nOpen-nBuilt;
+ W.dR.fill(99);W.wC.fill(9);W.tree.fill(0);W.pts=[];W.G=[];let m=0;
+ for(let z=0;z<N;z++)W.eZ[z]=FRONT+SLOPE*(N-1-z)*W.CELL;
+ order.forEach((si,r)=>{const p=segs[si],fate=r<nOpen?1:r<nOpen+nBuilt?2:3,base=(r-nOpen-nBuilt)/nCan;   // 1 never buried, 2 built over, 3 can be opened, in this order
+  const when=j=>fate==1?-1:fate==2?9:base+j/p.length*.9/nCan;
+  for(let j=0;j<p.length;j++){const w=when(j),q=p[min(j+1,p.length-1)],step=hypot(q[0]-p[j][0],q[1]-p[j][1])*W.CELL;W.pts.push([w,step]);
+   for(const f of[0,.5]){const X=mix(p[j][0],q[0],f),Z=mix(p[j][1],q[1],f);
+    for(let b=-9;b<=9;b++)for(let a=-9;a<=9;a++){const x=round(X)+a,z=round(Z)+b;if(x<0||z<0||x>=N||z>=N)continue;const i=z*N+x,d=hypot(x-X,z-Z)*W.CELL;if(d<W.dR[i]){W.dR[i]=d;W.wC[i]=w;kind[i]=fate}}}
+   if(fate>1&&j%2==0&&j<p.length-1){const q2=p[min(j+2,p.length-1)];W.G.push(...Pt(W,p[j][0],p[j][1]),w,...Pt(W,q2[0],q2[1]),when(min(j+2,p.length-1)),m,m+2.1)}
+   m+=1.05}});
+ houses(W,14,3,4,3,i=>kind[i]==2||W.dR[i]>HALF*W.DW+6,()=>6+3*floor(rnd()*4));   // 112 m from street to street, streets 24 m wide. Buildings stand on the streams that were built over
+ finish(W)}
+function birth(s){seed=s;let q=s;rnd=()=>{q=q+0x6D2B79F5|0;let t=Math.imul(q^q>>>15,1|q);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};oneStreet(street);wholeCity(city)}
+
+const S={far:1,open:0,copen:0,storm:0,rain:0,ghost:0,veil:0,wet:0,deep:0,flood:0,full:0};   // the state. far: which world. open, copen: lids off in the street, in the city. wet, deep, flood, full are measured by shape()
+const now=()=>S.far?city:street, lids=()=>S.far?S.copen:S.open, argOf=W=>(W==city?S.copen:S.open)*(1+2*W.ramp)-W.ramp;
+function shape(){                                          // the ground and the water, from how many lids are off and how hard it storms
+ const W=now(),{k,DW,ramp,gnd,dR,bH,tree,wC,eZ}=W,arg=argOf(W),Q=Q_DAY+(Q_STORM-Q_DAY)*S.storm,over=max(0,Q-Q_BOX);
  const ds=(over/(2*ROAD)*N_ROAD/SLOPE**.5)**.6,dc=stage(Q);                  // depth running down the street; depth in the open channel (m)
  S.flood=ds;S.deep=dc;S.full=min(1,(min(Q,Q_BOX)/Q_BOX)**.6);let wet=0;
- for(let z=0,i=0,j=0;z<N;z++){const o=ss(sRow[z]-RAMP,sRow[z]+RAMP,arg),e=eRow[z],Wc=e-DEEP+dc,Ws=e+ds*(1-o),grow=ss(.5,1,o);
-  for(let x=0;x<N;x++,i++,j+=4){let hh=gnd[i],w=0;const a=abs(dM[i]);
+ for(let z=0,i=0,j=0;z<N;z++){const e=eZ[z],Wc=e-DEEP+dc;
+  for(let x=0;x<N;x++,i++,j+=4){const o=ss(wC[i]-ramp,wC[i]+ramp,arg),a=dR[i]/DW;let hh=gnd[i],w=0;
    if(bH[i])hh+=bH[i];
-   else{if(o>0&&a<HALF)hh+=grow*tree[i]-o*chan(a);
-    if(o>.02&&a<HALF&&Wc>hh&&!tree[i])w=Wc-hh;
-    if(ds>.01&&Ws>hh){if(Ws-hh>w)w=Ws-hh;if(Ws-hh>.03&&!(a<HALF&&o>.5))wet++}}
-   texH[j]=hh;texH[j+1]=w;texH[j+2]=o}}
- S.wet=wet*CELL*CELL}
-const openAt=s=>ss(s-RAMP,s+RAMP,S.open*(1+2*RAMP)-RAMP);  // is the lid off, this far up the stream?
+   else{if(o>0&&a<HALF)hh+=ss(.5,1,o)*tree[i]-o*chan(a);
+    if(o>.02&&a<(k<1?5.5:HALF)&&Wc>hh&&!tree[i])w=Wc-hh;                       // from far off, channel water is drawn on the bed and low bank only, so the planted slopes still show
+    const Ws=e+ds*(1-o);if(ds>.01&&Ws>hh){if(Ws-hh>w)w=Ws-hh;if(Ws-hh>.03&&!(a<HALF&&o>.5))wet++}}
+   texH[j]=hh*k;texH[j+1]=w>0?w*k+(k<1?.3:0):0;texH[j+2]=o}}
+ S.wet=wet*W.CELL*W.CELL}
+const openAt=s=>ss(s-street.ramp,s+street.ramp,argOf(street));  // is the street's lid off, this far up the stream?
+const openLen=W=>{const a=argOf(W);let m=0;for(const[w,l]of W.pts)m+=l*ss(w-W.ramp,w+W.ramp,a);return m};   // metres of stream in daylight
 
 /* ---------- 2. THE PICTURE ---------- */
 const cv=$('canvas'), gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
@@ -156,7 +199,7 @@ if(!gl)$('h1').textContent='This page needs WebGL 2.';
 gl.getExtension('EXT_color_buffer_float');const lin=gl.getExtension('OES_texture_float_linear');
 const HEAD=`#version 300 es
 precision highp float;precision highp sampler2D;
-const float N=${N}.,YS=${YS.toExponential(6)},UX=${UX.toExponential(6)},BASE=${BASE.toFixed(3)},ROADW=${ROAD}.,HALFW=${HALF}.,RAMP=${RAMP};
+const float N=${N}.,YS=${YS.toExponential(6)},UX=${UX.toExponential(6)},BASE=${BASE.toFixed(3)},ROADW=${ROAD}.,HALFW=${HALF}.;
 const vec3 SUN=normalize(vec3(-.52,.72,.46)),BG=${v3('bg')},WATER=${v3('water')},GREEN=${v3('green')},DROP=${v3('drop')},CARD=${v3('card')},PAVE=${v3('road')},SOIL=${v3('wall')},INK=${v3('ink')};
 float ha(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float no(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(ha(i),ha(i+vec2(1,0)),f.x),mix(ha(i+vec2(0,1)),ha(i+1.),f.x),f.y);}
@@ -218,8 +261,8 @@ void main(){float s=length(max(abs(q-vec2(.05,-.045))-.99,0.));
  o=vec4(BG*(1.-.26*exp(-s*s*90.)-.10*exp(-s*7.)),1);}`);
 
 const line=prog(`layout(location=0)in vec4 a;layout(location=1)in vec4 b;layout(location=2)in vec2 c;
-uniform mat4 M;uniform vec2 V;uniform vec3 E;uniform float W,drop,arg,time,rain;out vec2 q;out float s;flat out float L,r,amp;
-void main(){vec3 pa=a.xyz,pb=b.xyz;amp=1.-smoothstep(a.w-RAMP,a.w+RAMP,arg);r=W;
+uniform mat4 M;uniform vec2 V;uniform vec3 E;uniform float W,drop,arg,ramp,time,rain;out vec2 q;out float s;flat out float L,r,amp;
+void main(){vec3 pa=a.xyz,pb=b.xyz;amp=1.-smoothstep(a.w-ramp,a.w+ramp,arg);r=W;
  if(drop>0.){float f=fract(a.w+time*(1.1+c.x*.5));pa.y=mix(.62,-.02,f);pb=pa+vec3(.012,-.05,.004);amp=step(c.y,rain)*.8;r=W*.34;}
  vec4 A=M*vec4(pa+normalize(E-pa)*.012,1),B=M*vec4(pb+normalize(E-pb)*.012,1);
  A/=A.w;B/=B.w;vec2 sa=A.xy*V*.5,sb=B.xy*V*.5,d=sb-sa;L=length(d);d=L>.01?d/L:vec2(1,0);
@@ -251,20 +294,19 @@ const bufI=gl.createBuffer(), bufW=gl.createBuffer(), bufG=gl.createBuffer(), bu
  gl.bindVertexArray(vaoWall);gl.bindBuffer(gl.ARRAY_BUFFER,bufW);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(w),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0)}
 const lines=b=>{const v=gl.createVertexArray();gl.bindVertexArray(v);gl.bindBuffer(gl.ARRAY_BUFFER,b);
  [[4,0],[4,16],[2,32]].forEach(([s,o],i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,s,gl.FLOAT,false,40,o);gl.vertexAttribDivisor(i,1)});return v};
-const vaoG=lines(bufG), vaoD=lines(bufD);let nG=0;
+const vaoG=lines(bufG), vaoD=lines(bufD);
 {const d=f32(DROPS*10);let q=1;const r=()=>(q=Math.imul(q,48271)%2147483647,(q&65535)/65536);                 // rain: each streak has a place, a phase and a turn to fall
  for(let k=0;k<DROPS;k++)d.set([r()*2.2-1.1,0,r()*2.2-1.1,r(),0,0,0,0,r(),(k+.5)/DROPS],k*10);
  gl.bindBuffer(gl.ARRAY_BUFFER,bufD);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW)}
 gl.bindVertexArray(null);
-const P=z=>[(cRow[z]+.5)/N*2-1,(eRow[z]+.12)*YS,(z+.5)/N*2-1];               // a point on the street, over the stream
-function trace(){const g=[];for(let z=N-1;z>=2;z-=2)g.push(...P(z),sRow[z],...P(z-2),sRow[z-2],mRow[z],mRow[z-2]);nG=g.length/10;
- gl.bindBuffer(gl.ARRAY_BUFFER,bufG);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(g),gl.STATIC_DRAW);
- gl.bindTexture(gl.TEXTURE_2D,tK);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,N,N,gl.RGBA,gl.FLOAT,texK)}
-let drawn='',lit=-1;
+let drawn='',lit='',set='';
 function upload(){                                         // send the ground and water to the graphics card; light it again if the ground moved
- const k=S.open.toFixed(4)+'|'+S.storm.toFixed(4)+'|'+seed;if(k==drawn)return false;drawn=k;shape();
+ const W=now(),k=S.far+'|'+lids().toFixed(4)+'|'+S.storm.toFixed(4)+'|'+seed;if(k==drawn)return false;drawn=k;shape();
+ if(set!=S.far+'|'+seed){set=S.far+'|'+seed;                 // a different world: its dashed lines and its picture's copy
+  gl.bindBuffer(gl.ARRAY_BUFFER,bufG);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(W.G),gl.STATIC_DRAW);
+  gl.bindTexture(gl.TEXTURE_2D,tK);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,N,N,gl.RGBA,gl.FLOAT,W.K)}
  gl.bindTexture(gl.TEXTURE_2D,tH);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,N,N,gl.RGBA,gl.FLOAT,texH);
- if(lit!=S.open+seed*9){lit=S.open+seed*9;gl.bindFramebuffer(gl.FRAMEBUFFER,fbB);gl.viewport(0,0,BN,BN);gl.disable(gl.DEPTH_TEST);gl.useProgram(bake.p);gl.bindVertexArray(vao0);gl.drawArrays(gl.TRIANGLES,0,3)}
+ const l=set+'|'+lids().toFixed(4);if(lit!=l){lit=l;gl.bindFramebuffer(gl.FRAMEBUFFER,fbB);gl.viewport(0,0,BN,BN);gl.disable(gl.DEPTH_TEST);gl.useProgram(bake.p);gl.bindVertexArray(vao0);gl.drawArrays(gl.TRIANGLES,0,3)}
  return true}
 
 let W=0,H=0,scale=min(devicePixelRatio||1,1.5),fbo,fbS,fbR,texS,texR,bag=[];
@@ -288,7 +330,7 @@ function aim(){
  M=[0,1,2].flatMap(i=>[rt[i]*f/a,uv3[i]*f,-fw[i]*A,fw[i]]);M.push(e[0]*f/a,e[1]*f,-e[2]*A+B,e[2])}
 
 function draw(time){
- size();aim();upload();
+ size();aim();upload();cv.style.opacity=1-S.veil;const Wd=now();
  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,W,H);
  const C0=gl.COLOR_ATTACHMENT0,C1=gl.COLOR_ATTACHMENT1;gl.drawBuffers([C0,C1]);gl.depthMask(true);
  gl.clearBufferfv(gl.COLOR,0,[...rgb('bg'),1]);gl.clearBufferfv(gl.COLOR,1,[0,0,0,0]);gl.clearBufferfv(gl.DEPTH,0,[1]);
@@ -296,16 +338,16 @@ function draw(time){
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,tK);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tB);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tH);
  gl.useProgram(floor_.p);gl.uniformMatrix4fv(floor_.u.M,false,M);gl.bindVertexArray(vao0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
  let u=wall.u;gl.useProgram(wall.p);gl.uniformMatrix4fv(u.M,false,M);
- const X=z=>(cRow[z]+.5)/N*2-1,Y=z=>(eRow[z]-DEEP)*YS;
- gl.uniform4f(u.box,X(N-1),Y(N-1),X(0),Y(0));gl.uniform4f(u.lid,1-openAt(0),S.full,1-openAt(1),S.full);
+ const X=z=>(cRow[z]+.5)/N*2-1,Y=z=>(street.eZ[z]-DEEP)*YS,box=S.far?0:1;      // the box shows at the cut faces of the street only
+ gl.uniform4f(u.box,X(N-1),Y(N-1),X(0),Y(0));gl.uniform4f(u.lid,box*(1-openAt(0)),S.full,box*(1-openAt(1)),S.full);
  gl.bindVertexArray(vaoWall);gl.drawArrays(gl.TRIANGLE_STRIP,0,WALL*2+2);
  u=land.u;gl.useProgram(land.p);gl.uniformMatrix4fv(u.M,false,M);gl.uniform1i(u.B,1);gl.uniform1i(u.K,2);gl.uniform1f(u.time,time);
  gl.bindVertexArray(vaoLand);gl.drawElements(gl.TRIANGLES,(N-1)*(N-1)*6,gl.UNSIGNED_INT,0);
  gl.drawBuffers([gl.NONE,C1]);gl.depthMask(false);gl.enable(gl.BLEND);gl.blendEquation(gl.MAX);
- u=line.u;gl.useProgram(line.p);gl.uniformMatrix4fv(u.M,false,M);gl.uniform2f(u.V,W,H);gl.uniform3fv(u.E,eye);gl.uniform1f(u.W,H/1000*(4.2/cam.d)**.6*2.1);
- gl.uniform1f(u.time,time);gl.uniform1f(u.arg,S.open*(1+2*RAMP)-RAMP);gl.uniform1f(u.rain,S.rain);
+ u=line.u;gl.useProgram(line.p);gl.uniformMatrix4fv(u.M,false,M);gl.uniform2f(u.V,W,H);gl.uniform3fv(u.E,eye);gl.uniform1f(u.W,H/1000*(4.2/cam.d)**.6*(S.far?2.6:2.1));
+ gl.uniform1f(u.time,time);gl.uniform1f(u.arg,argOf(Wd));gl.uniform1f(u.ramp,Wd.ramp);gl.uniform1f(u.rain,S.rain);const nG=Wd.G.length/10;
  if(S.ghost>0){gl.uniform1f(u.drop,0);gl.uniform1f(u.fade,S.ghost*.85);gl.bindVertexArray(vaoG);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,nG);
-  gl.disable(gl.DEPTH_TEST);gl.uniform1f(u.fade,S.ghost*.16);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,nG);gl.enable(gl.DEPTH_TEST)}  // and faintly through the buildings
+  gl.disable(gl.DEPTH_TEST);gl.uniform1f(u.fade,S.ghost*(S.far?.7:.16));gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,nG);gl.enable(gl.DEPTH_TEST)}  // and faintly through the buildings
  if(S.rain>0){gl.uniform1f(u.drop,1);gl.uniform1f(u.fade,1);gl.bindVertexArray(vaoD);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,DROPS)}
  gl.disable(gl.BLEND);
  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fbo);
@@ -314,47 +356,60 @@ function draw(time){
  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texR);gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texS);
  gl.bindVertexArray(vao0);gl.drawArrays(gl.TRIANGLES,0,3)}
 
-/* ---------- 3. THE SECTION: the same numbers, seen from the end of the street ---------- */
+/* ---------- 3. THE SECTION AND THE COUNTS: the same numbers, seen from the end of the street ---------- */
 const SX=d=>230+d*10, SY=m=>84+m*10;                       // 10 pixels to a metre both ways; m is metres below the street
+const far=m=>m>=1e3?(m/1e3).toFixed(1)+' km':round(m)+' m';
+let scene=-1;
 function section(){
- const o=openAt(.5),prof=[],ch=[],fl=[];
- for(let d=-23;d<=23;d+=.25){const y=o*chan(abs(d));prof.push(SX(d)+','+SY(y).toFixed(1))}
- $('#ground').setAttribute('d','M'+prof.join('L')+'L460,150L0,150Z');
- $('#top').setAttribute('d','M'+prof.join('L'));$('#top').style.opacity=1-o;
- const bank=sd=>{const q=[];for(let a=2.2;a<=HALF;a+=.25)q.push(SX(sd*a)+','+SY(o*chan(a)).toFixed(1));return'M'+q.join('L')};
- $('#banks').setAttribute('d',bank(-1)+bank(1));$('#banks').style.opacity=o;
- const wl=DEEP-S.deep;                                     // channel water: its surface, in metres below the street
- if(o>.02){for(let d=-HALF;d<=HALF;d+=.25){const y=o*chan(abs(d));if(y>wl)ch.push([d,y])}}
- $('#chan').setAttribute('d',ch.length?'M'+SX(ch[0][0])+','+SY(wl)+ch.map(([d,y])=>'L'+SX(d)+','+SY(y).toFixed(1)).join('')+'L'+SX(ch[ch.length-1][0])+','+SY(wl)+'Z':'');
- const ds=S.flood*(1-o),ext=min(BACK,ROAD+ds/.02);         // street water: how deep, how far it reaches toward the buildings
- $('#flood').setAttribute('d',ds>.01?`M${SX(-ext)},${SY(0)}L${SX(-ROAD)},${SY(-ds)}L${SX(ROAD)},${SY(-ds)}L${SX(ext)},${SY(0)}Z`:'');
- $('#box').style.opacity=$('#boxw').style.opacity=1-o;const fh=S.full*16;$('#boxw').setAttribute('y',113-fh);$('#boxw').setAttribute('height',fh);
- $('#cap').textContent=o<.5?'box culvert, 3 m wide':'open channel';
- $('#wet b').textContent=(round(S.wet/10)*10).toLocaleString('en');$('#fill').style.width=min(100,S.wet/wetMax*100)+'%';
- $('#len b').textContent=round(S.open*LEN);$('#len small').textContent=`m of stream open, of ${round(LEN)}`;
- if(document.activeElement!=$('#dial'))$('#dial').value=round(S.open*100)}
+ const W=now(),o=openAt(.5),prof=[],ch=[];
+ if(scene!=S.far){scene=S.far;$('#sect').classList.toggle('far',!!S.far);$('#scene').textContent=S.far?'One street':'Whole city';
+  $('#wet small').textContent=S.far?'ha of street under water':'m² of street under water';
+  $('nav small').textContent=S.far?`A ${(N*W.CELL/1e3).toFixed(0)} km city in ${W.CELL} m squares`:`A ${round(N*W.CELL)} m block in 75 cm squares`;
+  $('#label').textContent=S.far?'An invented city, made by math in your browser. Streams drawn 3× too wide, heights 4×. The flood is a simple model, not a record of any storm.'
+   :'An invented street, made by math in your browser. The flood is a simple model, not a record of any storm. Heights drawn 1.5×.'}
+ if(!S.far){
+  for(let d=-23;d<=23;d+=.25){const y=o*chan(abs(d));prof.push(SX(d)+','+SY(y).toFixed(1))}
+  $('#ground').setAttribute('d','M'+prof.join('L')+'L460,150L0,150Z');
+  $('#top').setAttribute('d','M'+prof.join('L'));$('#top').style.opacity=1-o;
+  const bank=sd=>{const q=[];for(let a=2.2;a<=HALF;a+=.25)q.push(SX(sd*a)+','+SY(o*chan(a)).toFixed(1));return'M'+q.join('L')};
+  $('#banks').setAttribute('d',bank(-1)+bank(1));$('#banks').style.opacity=o;
+  const wl=DEEP-S.deep;                                    // channel water: its surface, in metres below the street
+  if(o>.02){for(let d=-HALF;d<=HALF;d+=.25){const y=o*chan(abs(d));if(y>wl)ch.push([d,y])}}
+  $('#chan').setAttribute('d',ch.length?'M'+SX(ch[0][0])+','+SY(wl)+ch.map(([d,y])=>'L'+SX(d)+','+SY(y).toFixed(1)).join('')+'L'+SX(ch[ch.length-1][0])+','+SY(wl)+'Z':'');
+  const ds=S.flood*(1-o),ext=min(BACK,ROAD+ds/.02);        // street water: how deep, how far it reaches toward the buildings
+  $('#flood').setAttribute('d',ds>.01?`M${SX(-ext)},${SY(0)}L${SX(-ROAD)},${SY(-ds)}L${SX(ROAD)},${SY(-ds)}L${SX(ext)},${SY(0)}Z`:'');
+  $('#box').style.opacity=$('#boxw').style.opacity=1-o;const fh=S.full*16;$('#boxw').setAttribute('y',113-fh);$('#boxw').setAttribute('height',fh);
+  $('#cap').textContent=o<.5?'box culvert, 3 m wide':'open channel'}
+ $('#wet b').textContent=S.far?(S.wet/1e4).toFixed(1):(round(S.wet/10)*10).toLocaleString('en');$('#fill').style.width=min(100,S.wet/W.wetMax*100)+'%';
+ const m=openLen(W);$('#len b').textContent=far(m).split(' ')[0];$('#len small').textContent=`${far(m).split(' ')[1]} of stream in daylight, of ${far(W.LEN)}`;
+ if(document.activeElement!=$('#dial'))$('#dial').value=round(lids()*100)}
 
 /* ---------- 4. THE STORY: everything is a function of t ---------- */
-const END=60, beats=[                                       // [until, line, smaller line]
- [6,'A stream runs under this street.','In a concrete box, three metres wide.'],
- [13,'Cities buried their streams to build over them.','In Baltimore, two-thirds of the streams are underground.'],
- [24.5,'A box has one size. A storm does not.','What the box cannot carry runs down the street.'],
- [35.5,'Daylighting takes the lid off.','Seoul reopened 5.8 km in 2005. Zürich, over 20 km since 1988.'],
- [45.5,'The same storm now has room.','Lower banks give the water somewhere to rise.'],
- [53,'In Seoul, fish went from 4 species to 25.','Counted before the work, and three years after.'],
+const END=64, IN=7, OUT=38, beats=[                         // [until, line, smaller line]. The story starts over the city, goes down to one street at IN and comes back at OUT
+ [IN,'Cities buried their streams to build over them.','In Baltimore, two-thirds of the streams are underground.'],
+ [13.5,'One of them runs under this street.','In a concrete box, three metres wide.'],
+ [21.5,'A box has one size. A storm does not.','What the box cannot carry runs down the street.'],
+ [30,'Daylighting takes the lid off.','Seoul reopened 5.8 km in 2005.'],
+ [OUT,'The same storm now has room.','Lower banks give the water somewhere to rise.'],
+ [46.5,'A city can do this one stream at a time.','Zürich has reopened over 20 km of brooks since 1988.'],
+ [52,'Some stay under.','In this city, the ones with buildings on top.'],
+ [58,'In Seoul, fish went from 4 species to 25.','Counted before the work, and three years after.'],
  [END,'But few projects were ever measured.','A 2011 review called the evidence for the benefits sparse.'],
- [1e9,'Your turn.','Open the stream, then send a storm.']];
-const shots=[ // t, azimuth, elevation, distance, how far to lean toward the near face
- [0,.50,.86,5.8,0],[6,.28,.64,4.7,.1],[9.5,.10,.15,1.25,1],[13,.14,.19,1.35,1],[16.5,.30,.80,5.0,.05],[24.5,.24,.68,4.5,.15],[27.5,.12,.24,1.9,1],[31.5,.24,.72,4.5,.1],[35.5,.34,.80,4.9,0],[40,.18,.38,2.5,.8],[45.5,.28,.68,4.5,.1],[49.5,.08,.34,1.9,.7],[53,.24,.62,4.3,.1],[END,.42,.84,5.7,0]];
-const pulse=(t,a)=>ss(a,a+3.2,t)*(1-ss(a+8,a+11.5,t));       // a storm: three seconds rising, five at its peak, three and a half falling
+ [1e9,'Your turn.','Open the streams, then send a storm.']];
+const shots=[ // t, azimuth, elevation, distance, how far to lean toward the near face of the street
+ [0,.46,.98,5.7,0],[5,.32,.86,5.2,0],[IN,.26,.70,3.6,0],
+ [IN+.01,.44,.84,5.6,.05],[10,.10,.15,1.25,1],[13.5,.14,.19,1.35,1],[16,.30,.80,5.0,.05],[21.5,.24,.68,4.5,.15],[24,.12,.24,1.9,1],[27.5,.24,.72,4.5,.1],[30,.34,.80,4.9,0],[34,.18,.38,2.5,.8],[OUT-.01,.30,.74,5.4,0],
+ [OUT,.20,.66,4.0,0],[46.5,.36,.92,5.5,0],[52,.50,.88,5.4,0],[58,.44,.94,5.6,0],[END,.38,.96,5.7,0]];
+const pulse=(t,a)=>ss(a,a+2.5,t)*(1-ss(a+5.3,a+7.8,t));     // a storm: two and a half seconds rising, about three at its peak, two and a half falling
 function story(t){
  const s=beats.find(b=>t<b[0]);say(s[1],s[2]);
- S.ghost=ss(2.5,4,t);S.open=ss(25.5,34.5,t);
- S.storm=pulse(t,13.3)+pulse(t,35.8);S.rain=clamp(pulse(t+1,13.3)+pulse(t+1,35.8));
- panel(t<6?'':'sect');
+ S.far=t<IN||t>=OUT?1:0;S.veil=clamp(max(1-abs(t-IN)/.45,1-abs(t-OUT)/.45));   // the picture dips to the page as the scale changes
+ S.ghost=S.far?ss(.4,1.6,t):ss(8,9.5,t);S.open=ss(22.5,29.5,t);S.copen=clamp((t-39.3)/8.7);
+ S.storm=S.far?0:pulse(t,13.7)+pulse(t,30.2);S.rain=S.far?0:clamp(pulse(t+1,13.7)+pulse(t+1,30.2));
+ panel(t<1.6?'':'sect');
  let i=0;while(i<shots.length-2&&t>shots[i+1][0])i++;
  if(still)return;
- const a=shots[i],b=shots[i+1],k=ss(a[0],b[0],t),[az,el,d,l]=[1,2,3,4].map(j=>mix(a[j],b[j],k)),c=P(N-1);
+ const a=shots[i],b=shots[i+1],k=ss(a[0],b[0],t),[az,el,d,l]=[1,2,3,4].map(j=>mix(a[j],b[j],k)),c=Pt(street,cRow[N-1],N-1);
  Object.assign(cam,{az,el,d,x:c[0]*l,y:.03+(c[1]-.03)*l,z:.82*l})}
 
 /* ---------- 5. WORDS, DIAL, HANDS ---------- */
@@ -363,14 +418,15 @@ function say(a,b){const k=a+'|'+b;if(k==shown)return;const first=!shown;shown=k;
  const put=()=>{if(shown==k){$('h1').textContent=a;$('#words p').textContent=b;w.style.opacity=1}};
  if(frozen||first||mode!='story')put();else{w.style.opacity=0;setTimeout(put,380)}}
 function panel(p){if(p!=pan){pan=p;$('#sect').classList.toggle('off',p!='sect')}}
-function tell(){                                           // after your storm: what it did, with this much lid off
- const m=round(S.open*LEN),w=round(peak/10)*10;
- say(w?`${w.toLocaleString('en')} m² of street went under.`:'The street stayed dry.',m?`With ${m} m of the stream open.`:'With the stream still in its box.')}
-function explore(){if(mode=='explore')return;mode='explore';playing=false;goal=S.open;S.ghost=1;S.storm=S.rain=0;panel('sect');say('Your turn.','Open the stream, then send a storm.');btn()}
+function tell(){                                           // after your storm: what it did, with this many lids off
+ const m=openLen(now()),w=S.far?(peak/1e4).toFixed(1)+' ha':(round(peak/10)*10).toLocaleString('en')+' m²';
+ say(peak>5?`${w} of street went under.`:'The street stayed dry.',S.far?`With ${far(m)} of its streams in daylight.`:m>1?`With ${far(m)} of the stream open.`:'With the stream still in its box.')}
+function explore(){if(mode=='explore')return;mode='explore';playing=false;goal=lids();S.ghost=1;S.storm=S.rain=S.veil=0;panel('sect');say('Your turn.','Open the streams, then send a storm.');btn()}
 function btn(){$('#play').textContent=playing?'Pause':t>0&&t<END?'Play':'Play the story'}
 $('#play').onclick=()=>{if(!playing){tau=-1;if(t>=END||!t)t=0;mode='story'}playing=!playing;btn()};
 $('#fresh').onclick=()=>{begin(1+floor(Math.random()*99999))};
-$('#rainy').onclick=()=>{explore();tau=0;peak=0;say('Rain.','Watch the street.')};
+$('#rainy').onclick=()=>{explore();tau=0;peak=0;say('Rain.',S.far?'Watch the streets.':'Watch the street.')};
+$('#scene').onclick=()=>{explore();S.far=1-S.far;goal=lids();tau=-1;S.storm=S.rain=0;Object.assign(cam,{az:.42,el:.9,d:5.6,x:0,y:.03,z:0});say('Your turn.',S.far?'Open the streams, then send a storm.':'Open the stream, then send a storm.')};
 $('#dial').oninput=e=>{explore();goal=e.target.value/100};
 addEventListener('keydown',e=>{if(e.key==' '&&e.target.tagName!='BUTTON'){e.preventDefault();$('#play').click()}});
 const touches=new Map();let moved=0,pinch=0;
@@ -383,12 +439,12 @@ cv.onpointerup=cv.onpointercancel=e=>{touches.delete(e.pointerId)};
 cv.addEventListener('wheel',e=>{e.preventDefault();explore();cam.d=clamp(cam.d*exp(e.deltaY*.0012),1,6)},{passive:false});
 
 /* ---------- 6. TIME ---------- */
-function begin(s){birth(s);trace();drawn='';lit=-1;$('nav small').textContent=`A ${round(N*CELL)} m block in 75 cm squares`}
-let last=0,slow=0,frames=0,ms=0;const stat=window.stat={Q_BOX,S};
+function begin(s){birth(s);drawn=lit=set='';scene=-1}
+let last=0,slow=0,frames=0,ms=0;const stat=window.stat={Q_BOX,S,street,city};
 function act(dt){                                          // one moment
  if(mode=='story'){if(playing)t+=dt;story(t);if(t>=END&&!frozen){t=END;explore()}}
- else{S.open=abs(goal-S.open)<.002||still?goal:S.open+(goal-S.open)*(1-exp(-dt*5));
-  if(tau>=0){tau+=dt;S.storm=pulse(tau,0);S.rain=clamp(pulse(tau+1,0));peak=tau<1?0:max(peak,S.wet);if(tau>4.5&&tau-dt<=4.5)tell();if(tau>12)tau=-1}
+ else{const was=lids(),to=abs(goal-was)<.002||still?goal:was+(goal-was)*(1-exp(-dt*5));if(S.far)S.copen=to;else S.open=to;
+  if(tau>=0){tau+=dt;S.storm=pulse(tau,0);S.rain=clamp(pulse(tau+1,0));peak=tau<1?0:max(peak,S.wet);if(tau>4.2&&tau-dt<=4.2)tell();if(tau>8.5)tau=-1}
   if(!touches.size&&abs(vaz)>1e-4&&!still){cam.az+=vaz;vaz*=exp(-dt*5)}}}
 function frame(now){
  requestAnimationFrame(frame);const dt=clamp((now-last)/1e3,.001,.05);
@@ -398,7 +454,10 @@ function frame(now){
 begin(+url.get('seed')||3);
 if(frozen){
  t=+url.get('t');playing=false;
- if(t>END){t=END;story(t);explore();if(url.has('open'))S.open=goal=clamp(url.get('open')/100);if(url.has('storm')){S.storm=S.rain=1;tau=-1}}   // ?t=999&open=40&storm shows one moment of "Your turn"
+ if(t>END){t=END;story(t);explore();                       // ?t=999&far=0&open=40&storm shows one moment of "Your turn"
+  if(url.has('far'))S.far=+url.get('far')?1:0;if(url.has('open')){goal=clamp(url.get('open')/100);if(S.far)S.copen=goal;else S.open=goal}else goal=lids();
+  if(url.has('storm')){S.storm=S.rain=1;tau=-1}
+  say('Your turn.',S.far?'Open the streams, then send a storm.':'Open the stream, then send a storm.')}
  else{story(t);btn()}
  const again=()=>{draw(5);section();requestAnimationFrame(again)};again();$('#prog').style.width=t/END*100+'%'
 }else{
