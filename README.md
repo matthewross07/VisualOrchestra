@@ -15,8 +15,8 @@ An effort to democratize science communication: clear, honest, good-looking expl
 | | Microworld (default) | Real-place page | Film |
 |---|---|---|---|
 | What | one HTML file; an invented land grown by rules in the browser tells a short silent story, then the viewer gets the dial | the same, on a real elevation model packed into the file | a short silent film on real terrain |
-| Size | 36–64 KB | 0.3–1.2 MB | 5–25 MB |
-| Example | [mountaintop mine](demos/mountaintop-mine/), [river](demos/river-begins/), [novel landforms](demos/novel-landforms/) | [Stein Valley](demos/stein-valley/) | [films/](films/) |
+| Size | 35–64 KB | 0.3–1.2 MB | 5–25 MB |
+| Example | [mountaintop mine](demos/mountaintop-mine/), [river](demos/river-begins/), [novel landforms](demos/novel-landforms/), [river daylighting](demos/river-daylighting/) | [Stein Valley](demos/stein-valley/) | [films/](films/) |
 
 Every page opens with a double-click, loads nothing from the network, and shows any second of its story frozen with `?t=47`.
 
@@ -107,7 +107,7 @@ tools/                repository checks
 
 ## What is not done
 
-- **Two finishes.** The land can be drawn as full colour under a low sun (`dusk`) or as a pale relief model (`relief`). Other finishes are described but not written.
+- **Two finishes in the examples.** The land can be drawn as full colour under a low sun (`dusk`) or as a pale relief model (`relief`). A third, a card model of a city (`model`), exists only inside the river daylighting demo. Other finishes are described but not written.
 - **One example is not themeable.** `river.html` and `landforms.html` read their whole look from one block. `mine/template.html` predates that and is night-only; the build skill says how to move the block across.
 - **The voice half is unproven.** The paper-look demo changes the picture and keeps the words, because the words were already in the paper's register.
 - **Tested in Claude Code only**, on one Mac, with frames checked in headless Chrome. Each demo's notes list what was not checked.

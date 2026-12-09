@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Model | Anthropic **Claude Fable 5.2** (`claude-fable-5-2`) for the skills, the gallery, the look system, the paper and survey looks, and the mining microworld. The river and Novel landforms pages, the sonicray pages and the films were made in other sessions with Claude; where they have their own repository or notes, those say which model. |
+| Model | Anthropic **Claude Fable 5.2** (`claude-fable-5-2`) for the skills, the gallery, the look system, the paper and survey looks, the mining microworld and the river daylighting microworld. The river and Novel landforms pages, the sonicray pages and the films were made in other sessions with Claude; where they have their own repository or notes, those say which model. |
 | Tool | Claude Code (desktop app), running locally with file, shell and browser tools |
 | Period | December 2026 |
 | Git | Commits that Claude wrote carry a `Co-Authored-By:` trailer naming the model |

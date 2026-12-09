@@ -1,0 +1,60 @@
+# The look of a landscape architect's daylight view of a reopened stream.
+name: daylight
+authority: subject             # the user gave a review with no figures to hand and said to start from real places and other people's visuals
+from: "the Cheonggyecheon after-view and the page it sits on, Landscape Performance Series (Robinson & Hopton 2011); the abstract of Wild et al. 2011 for the voice"
+ground: light
+
+color:
+  bg: "#eef1f4"                # the hazy pale sky of the after-view
+  ink: "#16212b"
+  ink2: "#3e4b57"
+  ink3: "#5d6a76"
+  drop: "#0d3f86"              # rain
+
+meanings:
+  water:
+    color: "#1763c7"
+    means: the stream, wherever it is
+    backup: it is the only thing that moves and the only thing that sits below street level
+    turn: true
+  green:
+    color: "#4c8a2c"
+    means: ground given back to the stream
+    backup: sloping banks with trees, beside the water only
+
+type:
+  display: '"Helvetica Neue", Helvetica, Arial, sans-serif'
+  display-weight: 700
+  text: '"Helvetica Neue", Helvetica, Arial, sans-serif'
+
+finish:
+  land: model                  # new: a card model. Flat pale surfaces, a high sun, soft cast shadows. Costs one land shader.
+  lines: ink
+  block: "#7d7264"             # the cut ground under the street
+  floor: shadow
+  corners: 2px
+  bar: 10px
+  bar-corners: 0px
+  card: "#f4efe6"              # buildings: the cream facades of the after-view
+  road: "#a9afb5"              # paving
+
+diagram: "one cross-section through the street, drawn like a design section: ground as a solid shape, water as a flat fill, two labels"
+camera: "starts high like a site model on a table, comes down to the cut face, then walks up the stream"
+pace: "one minute; each line held six to ten seconds"
+
+voice:
+  register: "the review's: plain, measured, says what was counted and stops; ends on what is not known"
+  person: none
+  sample: "The evidence for these impacts is sparse."
+  avoid: "revitalise, transform, reclaim, nature returns; any promise the review does not make"
+
+borrowed:
+  - "pale hazy ground, cream buildings, one soft blue ribbon with green beside it: the 'After' image on the Landscape Performance Series page for Cheonggyecheon"
+  - "the high three-quarter view down a stream between buildings: the same image"
+  - "a heavy grotesque headline over plain small text: the title and body of that page"
+  - "before and after of one place as the whole argument: the Before/After pair on that page"
+  - "benefits stated, then 'the evidence for these impacts is sparse': the abstract of Wild et al. 2011"
+left:
+  - "the yellow rule and olive logo of the Landscape Performance Series page: that is their brand, not the subject"
+  - "the saturated shop signs and traffic of the 'Before' photograph: the page needs one loud colour and it is the water"
+  - "the numbers the palette script gave for the after-view (94% grey, ground 'dark'): the picture is a small hazy image, so the colours were chosen by eye and strengthened to pass contrast"
