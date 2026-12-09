@@ -1,0 +1,1 @@
+Run in order: `00_fetch.sh` (elevation), `01_flow.py` (routing), `02_scene.py` (mesh and trees), then `render_film.sh out.mp4`. `sheet.sh t1 t2 ...` makes a quick contact sheet. Timing lives in `timeline.py`. Caches go to `~/.cache/hb_film`. Needs the `sonicray` R package and a Mac GPU.

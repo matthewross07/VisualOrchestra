@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en" data-look="paper">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Novel landforms, in the look of the paper</title>
+<style>
+/* ---------- THE LOOK. Every colour, typeface and finish lives in one of these blocks; the page and the renderer both read them.
+   To restyle the page, write a new block. Do not touch colours anywhere else. Add ?look=name to the address to try one. ---------- */
+:root{                                   /* night: a lit block floating in the dark */
+ --bg:rgb(7,11,20); --ink:rgb(234,240,250); --ink2:rgb(190,200,218); --ink3:rgb(140,155,181);
+ --track:rgba(140,155,181,.16); --edge:rgba(140,155,181,.35);
+ --water:rgb(60,154,240);                /* what water did */
+ --made:rgb(242,130,44);                 /* what people did: the turn */
+ --drop:rgb(204,237,255);                /* a drop in flight */
+ --display:"Avenir Next",Avenir,system-ui,sans-serif; --display-weight:600; --text:"Avenir Next",Avenir,system-ui,sans-serif;
+ --round:99px; --bar-h:10px; --bar-r:5px;
+ --finish:dusk;                          /* dusk: full colour under a low warm sun.  relief: a pale shaded-relief model */
+ --lines:glow;                           /* glow: lines add light.  ink: lines are drawn on, with a pale casing */
+ --wall:strata;                          /* strata, or a flat colour for the cut sides of the block */
+ --floor:none;                           /* none, or shadow: a soft shadow under the block */
+ color-scheme:dark}
+html[data-look="paper"]{                 /* paper: the figures of Braswell, Mallard & Ross (2026): white page, grey relief, charcoal block, blue water, red for novel */
+ --bg:rgb(255,255,255); --ink:rgb(24,24,24); --ink2:rgb(72,72,72); --ink3:rgb(112,112,112);
+ --track:rgba(0,0,0,.10); --edge:rgba(0,0,0,.32);
+ --water:rgb(26,42,200); --made:rgb(214,39,40); --drop:rgb(10,20,120);
+ --display:"Helvetica Neue",Helvetica,Arial,sans-serif; --display-weight:500; --text:Georgia,"Times New Roman",Times,serif;
+ --round:3px; --bar-h:12px; --bar-r:0px;
+ --finish:relief; --lines:ink; --wall:rgb(52,52,52); --floor:shadow;
+ color-scheme:light}
+html[data-look="survey"]{                /* survey: an old survey sheet. Cream paper, sepia ink, a plaster model, vermilion for people's work */
+ --bg:rgb(243,236,220); --ink:rgb(46,34,24); --ink2:rgb(84,66,50); --ink3:rgb(107,86,68);
+ --track:rgba(70,50,30,.13); --edge:rgba(70,50,30,.38);
+ --water:rgb(22,84,128); --made:rgb(200,60,24); --drop:rgb(8,44,78);
+ --display:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif; --display-weight:600; --text:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+ --round:2px; --bar-h:8px; --bar-r:0px;
+ --finish:relief; --lines:ink; --wall:rgb(120,96,72); --floor:shadow;
+ color-scheme:light}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:400 18px/1.35 var(--text)}
+canvas{position:fixed;left:0;top:0;width:64vw;height:100vh;height:100dvh;touch-action:none;cursor:grab;outline:0;
+ mask:linear-gradient(90deg,#000 92%,transparent) intersect,linear-gradient(0deg,transparent 46px,#000 110px)}
+canvas:active{cursor:grabbing}
+main{position:fixed;right:0;top:0;width:36vw;height:100vh;height:100dvh;padding:5vh 4.5vw 4vh 0;display:flex;flex-direction:column}
+#words{flex:1 1 30%;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:3.5vh}
+h1{font-family:var(--display);font-weight:var(--display-weight);font-size:clamp(22px,2.3vw,46px);line-height:1.16;letter-spacing:-.01em;text-wrap:balance}
+#words p{font-size:clamp(15px,1.3vw,25px);color:var(--ink2);margin-top:.5em;min-height:1.35em;text-wrap:pretty}
+#words,.box{transition:opacity .5s}
+html.frozen *{transition:none!important}       /* a frozen frame shows the finished state, not a fade on its way there */
+#stage{flex:1 1 56%;position:relative;min-height:0}
+.box{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:2.6vh;max-width:480px}
+.off{opacity:0;pointer-events:none}
+.bar{height:var(--bar-h);border-radius:var(--bar-r);background:var(--track);overflow:hidden;display:flex;margin-top:.9vh}
+.bar i{display:block;height:100%;width:0;background:var(--water)}.bar i.v{background:var(--made)}
+#lit b{font-family:var(--display);font-weight:600;font-size:1.25em;font-variant-numeric:tabular-nums;margin-right:.35em}#lit span{color:var(--ink2)}
+#lit .bar i{background:var(--ink3);border-radius:var(--bar-r)}#lit .hot b{color:var(--made)}#lit .hot span{color:var(--ink)}#lit .hot i{background:var(--made)}
+#lit small,#three small{font-size:13px;color:var(--ink3)}
+.row{transition:opacity .7s}
+.row .hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.row .hd b{font-family:var(--display);font-weight:600}.row .hd span{font-size:13px;color:var(--ink3);white-space:nowrap}
+.row input{display:block;width:100%;accent-color:var(--ink2);margin:.7vh 0 0;height:22px;cursor:pointer}
+.row .x{font-size:14px;color:var(--ink2);margin-top:.5vh}.row .x b{font-family:var(--display);color:var(--made);font-size:1.5em;font-weight:600;font-variant-numeric:tabular-nums;margin-right:.3em}
+#ring svg{width:min(100%,470px);display:block;overflow:visible;min-height:0}
+#ring text{fill:var(--ink3);font-size:14px}#ring .s{fill:var(--ink);font-family:var(--display);font-size:18px;font-weight:600}#loop{stroke:var(--ink3)}#runner{fill:var(--ink)}
+#ring g{opacity:.2;transition:opacity .7s}#ring g.on{opacity:1}#ring circle,#ring .ar{fill:var(--made)}
+#ask p{font-size:clamp(18px,1.6vw,30px);line-height:1.25;transition:opacity .9s}
+#ask a{font-size:13px;color:var(--ink3);text-underline-offset:3px;transition:opacity .9s}#ask a:hover{color:var(--ink)}
+nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:2vh}
+nav small{font-size:13px;color:var(--ink3);margin-left:6px}
+button{font:inherit;font-family:var(--display);font-size:15px;color:var(--ink2);background:none;border:1px solid var(--edge);border-radius:var(--round);padding:8px 18px;min-height:40px;cursor:pointer}
+button:hover,button:focus-visible{color:var(--ink);border-color:var(--ink2);outline:0}
+#prog{position:fixed;left:0;bottom:0;height:2px;width:0;background:var(--ink3);opacity:.6}
+#label{position:fixed;left:24px;bottom:14px;max-width:58vw;font-size:13px;line-height:1.4;color:var(--ink3);pointer-events:none}
+#label span{color:var(--ink2);margin-right:18px;white-space:nowrap}#label span i{display:inline-block;width:22px;height:3px;border-radius:2px;background:var(--water);vertical-align:middle;margin-right:7px}#label span i.v{background:var(--made)}
+@media (max-width:820px){
+ canvas{width:100vw;height:40vh;height:40dvh;mask:linear-gradient(#000 88%,transparent)}
+ main{width:100vw;top:39vh;top:39dvh;height:61vh;height:61dvh;padding:0 22px 64px}
+ #words{flex:0 0 104px;justify-content:flex-start;padding:0}h1{font-size:20px}#words p{margin-top:.2em;font-size:14px}
+ nav small{display:none}#stage{flex:1 1 auto}.box{gap:8px;max-width:none}.row input{height:18px;margin-top:2px}.row .x{margin-top:0}
+ #ring svg{max-height:100%;margin:0 auto}#ask p{font-size:17px}
+ .box{justify-content:flex-start}#three small,#lit small,.row .hd span{display:none}.row .x b{font-size:1.25em}
+ nav{margin-top:4px;justify-content:center;gap:6px;flex-wrap:nowrap}button{padding:6px 11px;font-size:13px;min-height:36px;white-space:nowrap}
+ #label{left:22px;right:22px;bottom:7px;max-width:none;font-size:10.5px;text-align:center}#label em{display:none}}
+</style>
+<canvas tabindex="-1" aria-label="An invented land: mountains at the back, hills in the middle, a salt marsh by the sea in front. Drag to turn it, tap to release a drop of water."></canvas>
+<main>
+ <div id="words" aria-live="polite"><h1></h1><p></p></div>
+ <div id="stage">
+  <div class="box off" id="lit"></div>
+  <div class="box off" id="three"></div>
+  <div class="box off" id="ring">
+   <svg viewBox="-36 8 476 304" role="img" aria-label="A loop. People need something. They reshape the land. The new shape ages. It changes what people need next.">
+    <path id="loop" d="M30,40L30,280C-48,280,-48,40,30,40" fill="none" stroke-opacity=".4" stroke-width="2"/>
+    <path class="ar" d="M-34.5,167l6-11l6,11z"/>
+    <g><circle cx="30" cy="40" r="7"/><text class="s" x="54" y="45">People need something</text><text x="54" y="68">food, fuel, dry ground</text></g>
+    <g><circle cx="30" cy="120" r="7"/><text class="s" x="54" y="125">They reshape the land</text><text x="54" y="148">as far as their tools, the climate and the rock allow</text></g>
+    <g><circle cx="30" cy="200" r="7"/><text class="s" x="54" y="205">The new shape ages</text><text x="54" y="228">kept up, reused, abandoned or restored</text></g>
+    <g><circle cx="30" cy="280" r="7"/><text class="s" x="54" y="285">It changes what people need next</text><text x="54" y="308">and the loop turns again</text></g>
+    <circle id="runner" r="4.5"/>
+   </svg>
+  </div>
+  <div class="box off" id="ask">
+   <p>How long do these shapes last?</p><p>How much of the Earth do they cover?</p><p>Are they making places more alike?</p>
+   <a href="https://doi.org/10.1029/2026EF008833" target="_blank" rel="noopener">Braswell, Mallard &amp; Ross (2026). Novel landforms: integrating people as key drivers of process and form in geomorphology. <i>Earth’s Future</i> 14.</a>
+  </div>
+ </div>
+ <nav><button id="play">Pause</button><button id="fresh">New land</button><button id="leave" hidden>People leave</button><small></small></nav>
+</main>
+<div id="label"><span><i></i>channels water made</span><span><i class="v"></i>channels people made</span><br>An invented land, made by math in your browser. <em>Not to scale: gullies and ditches are drawn far larger than life.</em></div>
+<div id="prog"></div>
+<script>
+'use strict';
+const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)], {min,max,abs,sin,cos,hypot,floor,round,log,exp,PI}=Math;
+const clamp=(x,a=0,b=1)=>min(b,max(a,x)), mix=(a,b,t)=>a+(b-a)*t, ss=(a,b,x)=>(x=clamp((x-a)/(b-a)),x*x*(3-2*x));
+const url=new URLSearchParams(location.search), frozen=url.has('t'), still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(url.get('look'))document.documentElement.dataset.look=url.get('look');
+if(frozen)document.documentElement.classList.add('frozen');
+const tok=k=>getComputedStyle(document.documentElement).getPropertyValue('--'+k).trim();             // one token of the look
+const rgb=k=>(tok(k).match(/[\d.]+/g)||[0,0,0]).slice(0,3).map(v=>v/255), v3=k=>`vec3(${rgb(k).map(v=>v.toFixed(4))})`;
+const RELIEF=tok('finish')=='relief', INK=tok('lines')=='ink', SOLID=tok('wall')!='strata', SHADOW=tok('floor')=='shadow';
+
+/* ---------- 1. THE LAND: noise, then rain. Mountains at the back, hills, a marsh, the sea in front. ---------- */
+const N=384, CELL=50, NN=N*N;                              // 384 x 384 cells, each 50 m across
+const YS=1.9/(N*CELL/2);                                  // metres to world height, drawn steeper than life
+const STEPS=70, KDT=.1, LIFT=17, REPOSE=.8;               // erosion steps; erodibility x time; uplift per step (m); steepest slope
+const THR=110, THR_GULLY=THR/9;                           // cells that must drain to a spot before a channel begins: by water, and on bare farmed soil
+const nb=[-1,1,-N,N,-N-1,-N+1,N-1,N+1], dl=[1,1,1,1,2**.5,2**.5,2**.5,2**.5];
+const f32=n=>new Float32Array(n), i32=n=>new Int32Array(n), u8=n=>new Uint8Array(n);
+const h=f32(NN), hv=f32(NN), h2=f32(NN), dM=f32(NN), dH=f32(NN), pond=f32(NN), up=f32(NN), soft=f32(NN);   // h: the land water made. dM, dH: what mining and gullying add to it
+const A=i32(NN), AV=i32(NN), rcv=i32(NN), rcvV=i32(NN), rlen=f32(NN), ord=i32(NN), heap=i32(NN);           // A, rcv: drainage before people. AV, rcvV: after mining
+const far=f32(NN), farV=f32(NN), px=f32(NN), pz=f32(NN), wMt=f32(NN), wCo=f32(NN), mine=f32(NN), farm=f32(NN);
+const inside=u8(NN), sea=u8(NN), seed0=u8(NN), seen=u8(NN), zoneOf=u8(NN), mark=u8(NN);                    // zoneOf: 1 mine, 2 farm, 3 marsh
+const natR=f32(NN), novR=f32(NN);                         // natR: how far people must go to bury the channel here (9 never, -1 no channel). novR: how far before they make one
+const tex=f32(NN*4), kb=u8(NN*4);
+let seed, rnd, seeds=[], n=0, step=0, ready=false, tall=1, mines=[], ditch=[], tally, seg, segN=0, MAXR=5;
+
+const hash=(x,y)=>{let k=Math.imul(x,374761393)+Math.imul(y,668265263)^Math.imul(seed,1442695041);k=Math.imul(k^k>>>13,1274126177);return(k^k>>>16)>>>0};
+function noise(x,y){                                       // gradient noise, about -0.7..0.7
+ const i=floor(x),j=floor(y);x-=i;y-=j;
+ const g=(a,b)=>{const t=(hash(i+a,j+b)&63)*PI/32;return cos(t)*(x-a)+sin(t)*(y-b)}, u=x*x*x*(x*(x*6-15)+10), v=y*y*y*(y*(y*6-15)+10);
+ return mix(mix(g(0,0),g(1,0),u),mix(g(0,1),g(1,1),u),v)}
+const fbm=(x,y,o)=>{let s=0,a=1;while(o--){s+=a*noise(x,y);a*=.5;x=x*2.03+7;y=y*2.03-3}return s};
+const XZ=i=>[(i%N+.5)/N*2-1,(floor(i/N)+.5)/N*2-1];
+
+function birth(s){
+ seed=s;let q=s;rnd=()=>{q=q+0x6D2B79F5|0;let t=Math.imul(q^q>>>15,1|q);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ seeds=[];seed0.fill(0);ready=false;step=0;mines=[];ditch=[];segN=0;
+ for(let i=0;i<NN;i++){
+  const [X,Z]=XZ(i),x=i%N,z=floor(i/N),sz=(Z+1)/2;
+  const wob=.06*noise(X*1.4+11,3.7),m=ss(.47,.36,sz+wob),c=ss(.69,.77,sz+wob*.5),hl=1-m-c;                 // how much this spot is mountain, coast, hill
+  sea[i]=sz>.935+.035*noise(X*2.3,8.3)+.014*noise(X*9,2.1)?1:0;
+  inside[i]=!sea[i]&&x>0&&z>0&&x<N-1&&z<N-1?1:0;wMt[i]=m;wCo[i]=c;
+  const wx=fbm(X*1.6+3,Z*1.6,3),wz=fbm(X*1.6,Z*1.6+9,3);
+  h[i]=sea[i]?0:max(1,m*(430+500*fbm(X*1.7+wx*.9,Z*1.7+wz*.9,6)+700*(.42-sz))+hl*(70+60*fbm(X*3.1+wx,Z*3.1+wz,5)+330*ss(.74,.40,sz))+c*(2.5+2*fbm(X*7,Z*7,4)));
+  up[i]=LIFT*(m*max(.3,.55+1.6*(.42-sz)+.5*noise(X*2.2+wx,Z*2.2+5))+hl*.10+c*.002);                       // mountains rise fast, hills slowly, the marsh hardly at all
+  soft[i]=KDT*exp(1.3*noise(X*36+wx*3,Z*36)+1.1*noise(X*11,Z*11));                                        // some rock is softer
+  mine[i]=farm[i]=dM[i]=dH[i]=pond[i]=0;A[i]=AV[i]=0;zoneOf[i]=mark[i]=0;natR[i]=-1;novR[i]=9}
+ for(let i=0;i<NN;i++)if(inside[i])for(let k=0;k<8;k++)if(sea[i+nb[k]]){seed0[i]=1;seeds.push(i);h[i]=0;break}}   // the shore: where every river ends
+
+function route(H,R,Ar,wobble){                             // priority-flood fill from the shore, steepest descent, drainage area
+ seen.fill(0);let m=0,c=0;
+ const push=c=>{let i=m++;const v=H[c];while(i){const p=i-1>>1;if(H[heap[p]]<=v)break;heap[i]=heap[p];i=p}heap[i]=c};
+ const pop=()=>{const r=heap[0],c=heap[--m],v=H[c];let i=0;for(;;){let k=2*i+1;if(k>=m)break;if(k+1<m&&H[heap[k+1]]<H[heap[k]])k++;if(H[heap[k]]>=v)break;heap[i]=heap[k];i=k}heap[i]=c;return r};
+ for(const s of seeds){seen[s]=1;push(s)}
+ while(m){const p=pop();ord[c++]=p;Ar[p]=1;
+  for(let k=0;k<8;k++){const q=p+nb[k];if(inside[q]&&!seen[q]){seen[q]=1;if(H[q]<H[p]+.02)H[q]=H[p]+.02;push(q)}}}
+ for(let i=0;i<c;i++){const p=ord[i];R[p]=p;rlen[p]=1;if(seed0[p])continue;let best=0;
+  for(let k=0;k<8;k++){const q=p+nb[k];if(!inside[q])continue;let s=(H[p]-H[q])/dl[k];
+   if(s>0&&wobble)s*=.6+.8*rnd();if(s>best){best=s;R[p]=q;rlen[p]=dl[k]}}}
+ for(let i=c-1;i>=0;i--){const p=ord[i];if(R[p]!=p)Ar[R[p]]+=Ar[p]}
+ n=c}
+
+function erode(){                                          // uplift, implicit stream power (m=.5, n=1), landslides, creep
+ route(h,rcv,A,true);
+ for(let i=0;i<n;i++){const p=ord[i],r=rcv[p];if(r==p)continue;const F=soft[p]*A[p]**.5/rlen[p];
+  h[p]=min((h[p]+up[p]+F*h[r])/(1+F),h[r]+REPOSE*CELL*rlen[p])}
+ h2.set(h);
+ for(let i=0;i<n;i++){const p=ord[i];if(seed0[p])continue;let s=0,w=0;for(let k=0;k<4;k++){const q=p+nb[k];if(inside[q]){s+=h2[q];w++}}h[p]=h2[p]+.07*(s/w-h2[p])}
+ if(++step>=STEPS)survey()}
+
+const gap=(p,r)=>hypot(p%N-r%N,floor(p/N)-floor(r/N));
+function survey(){                                         // final routing on the land exactly as drawn; then let people in
+ route(h,rcv,A,false);
+ const don=i32(NN).fill(-1);
+ for(let i=0;i<n;i++){const p=ord[i],r=rcv[p];px[p]=p%N;pz[p]=floor(p/N);if(r!=p&&(don[r]<0||A[p]>A[don[r]]))don[r]=p}
+ for(let k=0;k<3;k++){h2.set(px);const z2=pz.slice();     // ease the staircase out of the grid lines
+  for(let i=0;i<n;i++){const p=ord[i],r=rcv[p],d=don[p];if(r!=p&&d>=0&&A[p]>4){px[p]=h2[p]*.5+h2[r]*.25+h2[d]*.25;pz[p]=z2[p]*.5+z2[r]*.25+z2[d]*.25}}}
+ for(let i=0;i<n;i++){const p=ord[i],r=rcv[p];far[p]=r==p?0:far[r]+gap(p,r)}
+ people();list();ready=true}
+
+/* ---------- 2. PEOPLE: three ways to remake it ---------- */
+function people(){
+ const W2=N/2, at=(X,Z)=>clamp(floor((Z+1)*W2),1,N-2)*N+clamp(floor((X+1)*W2),1,N-2), mid=new Int8Array(NN).fill(-1);
+ // Mountaintop mines. Cut the ridges down to one level, push the rock into the valleys, then draw straight drains across the flat.
+ [[-.5,-.63],[.08,-.70],[.58,-.60]].forEach(([x0,z0],k)=>{
+  const cx=x0+(rnd()-.5)*.1,cz=z0+(rnd()-.5)*.08,R=.17+rnd()*.04,ph=rnd()*9;let s=0,w=0,ch=0,cnt=0;
+  for(let i=0;i<NN;i++){if(!inside[i]||wMt[i]<.5)continue;const [X,Z]=XZ(i),dx=X-cx,dz=Z-cz,d=hypot(dx,dz);if(d>R*1.75)continue;
+   const an=Math.atan2(dx,dz),rr=R*(1+.2*sin(an*3+ph)+.1*sin(an*5+ph*2)+.3*noise(X*5+ph,Z*5));
+   const mk=ss(0,.07,rr-d)*ss(.5,.9,wMt[i]);if(mk>mine[i]){mine[i]=mk;mid[i]=k}
+   s+=mk*h[i];w+=mk;if(mk>.5){cnt++;if(A[i]>=THR)ch++}}
+  let low=1e9,dir=0;for(let j=0;j<8;j++){const a=j*PI/4,y=(h[at(cx+sin(a)*R,cz+cos(a)*R)]+h[at(cx+sin(a)*R*1.4,cz+cos(a)*R*1.4)])/2;if(y<low){low=y;dir=j}}
+  mines.push({cx,cz,R,L:s/max(w,1),dx:sin(dir*PI/4),dz:cos(dir*PI/4),sp:clamp(round(cnt/max(ch,1)/4.4),4,9)})});   // drains spaced for about four times the old channel length
+ for(let i=0;i<NN;i++){hv[i]=h[i];const k=mid[i];if(k<0)continue;
+  const m=mines[k],[X,Z]=XZ(i),u=((X-m.cx)*m.dx+(Z-m.cz)*m.dz)*W2,v=((X-m.cx)*m.dz-(Z-m.cz)*m.dx)*W2;
+  const tri=abs(((v/m.sp)%1+1)%1-.5)*2;                    // shallow swales, a gentle tilt
+  let y=mix(h[i],m.L-u*CELL*.012+(tri-.5)*7,mine[i]);
+  if(mine[i]>.04&&mine[i]<.96&&y>h[i]+10)y=mix(y,(floor(y/32)+.5)*32,.7);   // benches on the face of the fill
+  hv[i]=y}
+ route(hv,rcvV,AV,false);
+ for(let i=0;i<n;i++){const p=ord[i],r=rcvV[p];farV[p]=r==p?0:farV[r]+gap(p,r)}
+ for(let i=0;i<NN;i++){const d=hv[i]-h[i];dM[i]=mine[i]>0||abs(d)>1?d:0;pond[i]=mine[i]<.05&&d>1?d:0;if(mine[i]>0)zoneOf[i]=1}   // water ponds behind a fill
+ for(let i=0;i<NN;i++){const k=mid[i];if(k<0||mine[i]<=.8||AV[i]<THR/16||rcvV[i]==i)continue;
+  const m=mines[k],[X,Z]=XZ(i);mark[i]=1;novR[i]=.58+.36*clamp(.5+((X-m.cx)*m.dx+(Z-m.cz)*m.dz)/(2.6*m.R))}
+ for(let i=0;i<NN;i++)if(mark[i]==1)for(let q=rcvV[i];q!=rcvV[q]&&!mark[q]&&!(A[q]>=THR&&mine[q]<=.5);q=rcvV[q]){mark[q]=2;novR[q]=.93;zoneOf[q]=1}   // each drain runs on until it meets a stream
+ // Farms. Nobody digs a gully: bare soil lets channels begin with far less land above them.
+ const g=h2;g.fill(0);
+ for(let i=0;i<NN;i++){if(!inside[i])continue;const [X,Z]=XZ(i);farm[i]=ss(.6,.92,1-wMt[i]-wCo[i])*ss(-.3,-.02,noise(X*3.3+40,Z*3.3+seed%7))}
+ const head=a=>.12+.8*log(THR/a)/log(THR/THR_GULLY);       // gullies grow from the stream up the slope
+ for(let i=0;i<NN;i++)if(inside[i]&&farm[i]>.5){if(!zoneOf[i])zoneOf[i]=2;
+  if(A[i]>=THR_GULLY){g[i]=30*ss(THR_GULLY*.9,THR_GULLY*2,A[i])*ss(.5,.8,farm[i]);if(A[i]<THR&&rcv[i]!=i)novR[i]=head(A[i])}}
+ for(let i=0;i<NN;i++)if(novR[i]<9&&farm[i]>.5&&!mark[i])for(let q=rcv[i];q!=rcv[q]&&A[q]<THR&&novR[q]>=9;q=rcv[q]){novR[q]=head(A[q]);if(!zoneOf[q])zoneOf[q]=2}
+ for(let i=0;i<NN;i++)if(inside[i]){let m=0;for(let k=0;k<4;k++)m=max(m,g[i+nb[k]]);dH[i]=-max(g[i],.45*m)}
+ // Marsh. Straight ditches, block by block.
+ const NB=6, isMarsh=i=>inside[i]&&!seed0[i]&&wCo[i]>.8, block=(x,z)=>floor(clamp((x+10*noise(z*.04,3.1))/N*NB,0,NB-.01)), off=floor(rnd()*6);
+ for(let i=0;i<NN;i++)if(isMarsh(i)&&!zoneOf[i])zoneOf[i]=3;
+ for(let b=0;b<NB;b++){
+  const ang=[0,PI/2,.45,-.5,PI/2,0][(b+off)%6]+(rnd()-.5)*.14,sp=6+floor(rnd()*3),ca=cos(ang),sa=sin(ang),bx=(b+.5)/NB*N,bz=.855*N;
+  for(let v=-80;v<=80;v+=sp){let run=[];const r0=rnd()*.55;
+   const flush=()=>{const m=run.length;if(m>=5){for(let j=0;j+1<m;j+=3){const a=run[j],c=run[min(j+3,m-1)];ditch.push([a[0],a[1],c[0],c[1],r0+.4*j/m])}
+     run.forEach(([x,z],j)=>{const p=round(z)*N+round(x);novR[p]=min(novR[p],r0+.4*j/m)})}run=[]};
+   for(let u=-120;u<=120;u++){const x=bx+u*ca-v*sa,z=bz+u*sa+v*ca,xi=round(x),zi=round(z),p=zi*N+xi;
+    if(xi>1&&zi>1&&xi<N-2&&zi<N-2&&isMarsh(p)&&zoneOf[p]==3&&A[p]<THR*4&&block(xi,zi)==b)run.push([x,z]);else flush()}
+   flush()}}}
+
+function list(){                                           // every channel as a line, and a tally for each of the three places
+ const out=[],T=tally=[0,{nat:0,it:[]},{nat:0,it:[]},{nat:0,it:[]}],X=v=>(v+.5)/N*2-1;
+ for(let i=0;i<NN;i++){if(!inside[i])continue;
+  if(A[i]>=THR&&rcv[i]!=i){const r=rcv[i],L=hypot(px[i]-px[r],pz[i]-pz[r]);let z=0;natR[i]=9;
+   if(mine[i]>.5){z=1;natR[i]=.22+.45*rnd();T[1].nat+=L;T[1].it.push([natR[i],-L])}       // a stream under a valley fill is buried
+   if(farm[i]>.5)T[2].nat+=L;if(zoneOf[i]==3)T[3].nat+=L;
+   out.push(X(px[i]),X(pz[i]),.5+.2*min(7,(A[i]/THR)**.36),-1,X(px[r]),X(pz[r]),0,natR[i],far[i],far[r],z,0)}
+  else if(novR[i]<9&&zoneOf[i]==2&&!mark[i]&&rcv[i]!=i){const r=rcv[i];if(farm[i]>.5)T[2].it.push([novR[i],hypot(px[i]-px[r],pz[i]-pz[r])]);
+   out.push(X(px[i]),X(pz[i]),.5,novR[i],X(px[r]),X(pz[r]),0,9,far[i],far[r],2,1)}
+  if(mark[i]){const r=rcvV[i];if(mine[i]>.5)T[1].it.push([novR[i],gap(i,r)]);
+   out.push(X(i%N),X(floor(i/N)),.36,novR[i],X(r%N),X(floor(r/N)),0,9,farV[i],farV[r],1,1)}}
+ for(const [x0,z0,x1,z1,r] of ditch){T[3].it.push([r,hypot(x1-x0,z1-z0)]);out.push(X(x0),X(z0),.46,r,X(x1),X(z1),0,9,z0,z1,3,1)}
+ seg=new Float32Array(out);segN=out.length/12;
+ MAXR=max(4.4,ratio(1,1),ratio(2,1),ratio(3,1))+.25}
+function ratio(z,a){if(!ready&&!tally)return 1;const t=tally[z];let s=t.nat;for(const [r,L] of t.it)if(r<=a)s+=L;return s/max(t.nat,1)}   // channel length now, over channel length before people
+
+/* ---------- 3. THE PICTURE ---------- */
+const cv=$('canvas'), gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
+if(!gl)$('h1').textContent='This page needs WebGL 2.';
+const lin=gl.getExtension('OES_texture_float_linear');
+const HEAD=`#version 300 es
+precision highp float;precision highp sampler2D;
+const float N=${N}.,YS=${YS.toExponential(6)};const vec3 SUN=normalize(vec3(-.66,.48,.46)),BG=${v3('bg')},WATER=${v3('water')},MADE=${v3('made')},DROP=${v3('drop')};
+const bool RELIEF=${RELIEF},INK=${INK},SOLID=${SOLID};
+float ha(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+float no(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(ha(i),ha(i+vec2(1,0)),f.x),mix(ha(i+vec2(0,1)),ha(i+1.),f.x),f.y);}
+float fb(vec2 p){return no(p)*.5+no(p*2.1+5.)*.27+no(p*4.3+9.)*.15+no(p*8.7)*.08;}
+vec3 tone(vec3 c){c=c*(2.4*c+.04)/(c*(2.2*c+.6)+.12);return pow(clamp(c,0.,1.),vec3(1./2.2));}
+float lift(vec4 t,vec2 am){return(t.x+am.x*t.y+am.y*t.z)*YS;}
+`;
+function prog(v,f){const p=gl.createProgram();
+ [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]].forEach(([t,s])=>{const o=gl.createShader(t);gl.shaderSource(o,HEAD+s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));gl.attachShader(p,o)});
+ gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))console.error(gl.getProgramInfoLog(p));
+ const u={};for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){const w=gl.getActiveUniform(p,i);u[w.name]=gl.getUniformLocation(p,w.name)}
+ return{p,u}}
+const FULL=`out vec2 uv;void main(){uv=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;gl_Position=vec4(uv*2.-1.,0,1);}`;
+
+const bake=prog(FULL,`in vec2 uv;uniform sampler2D H;uniform vec2 am;out vec4 o; // slope, sun shadow and sky openness, whenever the land changes
+float y(vec2 q){return lift(texture(H,q),am);}
+void main(){float e=1./N,c=y(uv);
+ vec2 g=vec2(y(uv+vec2(e,0))-y(uv-vec2(e,0)),y(uv+vec2(0,e))-y(uv-vec2(0,e)))*N/4.;
+ vec3 n=normalize(vec3(-g.x,1,-g.y));
+ float sh=1.,j=ha(gl_FragCoord.xy);
+ for(int i=0;i<48;i++){float s=.006+(float(i)+j)*.017;vec3 q=vec3(uv.x,c,uv.y)+vec3(SUN.x*.5,SUN.y,SUN.z*.5)*s;
+  sh=min(sh,clamp(.5+(q.y-y(q.xz))/(s*.10+.002),0.,1.));}
+ float ao=0.;
+ for(int k=0;k<10;k++){float a=(float(k)+j)*.6283,m=0.;vec2 d=vec2(cos(a),sin(a));
+  for(int i=1;i<7;i++){float s=float(i*i)*.004;m=max(m,(y(uv+d*s*.5)-c)/s);}ao+=1.-m/sqrt(1.+m*m);}
+ o=vec4(n.xz*.5+.5,sh,ao/10.);}`);
+
+const land=prog(`uniform sampler2D H;uniform mat4 M;uniform vec4 am;out vec3 p;out vec2 uv;
+void main(){ivec2 g=ivec2(gl_VertexID%${N},gl_VertexID/${N});uv=(vec2(g)+.5)/N;p=vec3(uv.x*2.-1.,lift(texelFetch(H,g,0),am.xy),uv.y*2.-1.);gl_Position=M*vec4(p,1);}`,
+`in vec3 p;in vec2 uv;layout(location=0)out vec4 o;uniform sampler2D H,B,K;uniform vec3 E,rip;uniform vec4 am;uniform float tall,gone,time;
+void main(){vec4 t=texture(H,uv),b=texture(B,uv),k=texture(K,uv);     // k: mine, farm, marsh, sea
+ float hh=t.x+am.x*t.y+am.y*t.z,dist=length(E-p),fine=clamp(1.6-dist*.28,.25,1.);
+ vec3 n=vec3(b.x*2.-1.,0,b.y*2.-1.);n.y=sqrt(max(.05,1.-dot(n.xz,n.xz)));
+ float slope=1.-n.y,f=fb(uv*70.),g=fb(uv*310.+3.),z=hh/tall,rough=1.+(1.-smoothstep(.2,.5,slope));
+ vec2 e=vec2(.0012,0);vec2 bump=vec2(fb((uv+e)*230.)-fb((uv-e)*230.),fb((uv+e.yx)*230.)-fb((uv-e.yx)*230.));
+ vec3 tree=mix(vec3(.017,.042,.020),vec3(.052,.092,.030),g*g*1.6);tree=mix(tree,vec3(.12,.085,.03),smoothstep(.55,.9,f+z*.25)*.22);    // forest, turning with height
+ vec3 rock=mix(vec3(.23,.195,.17),vec3(.35,.31,.28),g)*(.92+.08*sin(hh*.05+f*14.));
+ vec3 a=mix(tree,rock,smoothstep(.47,.63,slope+f*.14-.03));
+ // fields, cleared one at a time
+ vec2 fq=floor(uv*36.+vec2(fb(uv*8.),fb(uv*8.+4.))*1.7);float id=ha(fq),ang=ha(fq+3.)*6.283;
+ float rows=.84+.16*sin(dot(uv,vec2(cos(ang),sin(ang)))*1700.);
+ vec3 clay=mix(vec3(.36,.135,.06),vec3(.30,.19,.09),f);
+ vec3 crop=id<.42?clay*rows:id<.78?mix(vec3(.21,.22,.07),vec3(.30,.26,.09),f)*rows:vec3(.13,.18,.065);
+ float cl=smoothstep(.35,.65,k.g)*smoothstep(-.12,.12,am.w*1.3-.15-ha(fq+7.));
+ a=mix(a,crop,cl);rough=mix(rough,.3,cl);
+ float cut=clamp(-t.z*am.y/18.,0.,1.);a=mix(a,vec3(.42,.15,.06),cut*mix(.22,.8,cl));                     // raw clay in the gullies
+ // mine: broken rock, then thin grass
+ float mn=smoothstep(.02,.5,k.r)*smoothstep(0.,.22,am.x);
+ vec3 spoil=mix(vec3(.115,.105,.094),vec3(.06,.058,.056),g);
+ vec3 thin=mix(vec3(.115,.112,.042),vec3(.075,.10,.038),f);
+ vec3 mc=mix(spoil,thin,smoothstep(.65,1.,am.x)*(.5+.5*smoothstep(.3,.6,f))*(1.-smoothstep(.3,.55,slope)));
+ mc*=1.-.3*smoothstep(.7,1.,abs(fract(hh/32.)-.5)*2.)*smoothstep(.1,.3,slope);
+ mc=mix(mc,tree*1.5,gone*.55*smoothstep(.35,.6,g));
+ a=mix(a,mc,mn);rough=mix(rough,.4,mn);
+ // marsh: grass, pools that drain away when it is ditched
+ vec3 grass=mix(vec3(.135,.14,.04),vec3(.055,.10,.035),smoothstep(.25,.7,fb(uv*26.+2.)));
+ grass=mix(grass,grass*vec3(1.12,.94,.74),am.z*.45);
+ a=mix(a,grass,k.b);rough=mix(rough,.25,k.b);
+ float wet=max(smoothstep(.70,.73,fb(uv*110.+7.))*smoothstep(.55,.9,k.b)*(1.-.92*smoothstep(.15,.9,am.z)),smoothstep(.6,1.6,t.w*am.x)*(1.-smoothstep(.2,.45,k.r)));
+ a=mix(a,vec3(.21,.175,.12),smoothstep(.12,.42,k.a));                                                      // mud at the shore
+ n.xz-=bump*fine*rough*(RELIEF?.3:.9);n=normalize(n);
+ float sun=max(dot(n,SUN),0.)*b.z;
+ if(RELIEF){                                               // a pale model under even light: keep each surface's tint, lose its darkness
+  float l=dot(a,vec3(.3,.6,.1));vec3 pa=clamp(mix(vec3(1.),a/max(l,.004),.09),0.,1.08)*(.90+.35*l)*mix(vec3(1.),BG/max(BG.r,max(BG.g,BG.b)),.6);
+  pa=mix(pa,vec3(.70,.70,.69)*(.9+.2*g),mn*.85);                                                            // broken rock stays grey
+  pa=mix(pa,mix(vec3(.74,.92,.84),vec3(.20,.68,.49),smoothstep(.25,.7,fb(uv*26.+2.))*.55+.15),k.b*.85);      // marsh in the paper's green
+  pa=mix(pa,mix(pa,MADE,.55),cut*.8);                                                                        // gullies are people's work
+  vec3 c=pa*(.60+.44*sun)*(.78+.22*b.w);
+  float sea=smoothstep(.42,.56,k.a);c=mix(c,mix(WATER,vec3(1.),.10+.10*fb(uv*40.+time*.03)),max(sea,wet*.9));
+  float d=length(p.xz-rip.xy);c=mix(c,WATER,exp(-pow((d-rip.z*.16)*70.,2.))*max(0.,1.-rip.z)*.8);
+  o=vec4(c,1);return;}
+ vec3 c=a*(sun*vec3(1.,.70,.40)*4.4+b.w*b.w*(.45+.55*n.y)*vec3(.27,.40,.70)*1.75+b.w*vec3(.30,.18,.10)*.22);
+ vec3 v=normalize(p-E),wn=normalize(vec3(fb(uv*120.+time*.04)-.44,5.,fb(uv*120.+5.-time*.04)-.44));
+ vec3 wc=vec3(.010,.030,.052)+vec3(.045,.085,.15)*pow(1.-max(-v.y,0.),3.)+vec3(1.,.72,.42)*pow(max(dot(reflect(v,wn),SUN),0.),70.)*2.5*b.z;
+ c=mix(c,wc,max(smoothstep(.42,.56,k.a),wet));
+ float mist=smoothstep(2.6,6.4,dist)*.24+exp(-hh/110.)*.05;
+ c=mix(c,mix(vec3(.055,.085,.16),vec3(.30,.19,.11),pow(max(dot(v,SUN),0.),3.)*.7),mist);
+ float d=length(p.xz-rip.xy);c+=vec3(.35,.7,1.2)*exp(-pow((d-rip.z*.16)*70.,2.))*max(0.,1.-rip.z)*2.;
+ o=vec4(tone(c),1);}`);
+
+const wall=prog(`layout(location=0)in vec3 a;uniform sampler2D H;uniform mat4 M;uniform vec4 am;out vec3 p;out vec2 uv;
+void main(){uv=a.xy*.5+.5;p=vec3(a.x,mix(-.17,lift(texture(H,uv),am.xy),a.z),a.y);gl_Position=M*vec4(p,1);}`,
+`in vec3 p;in vec2 uv;layout(location=0)out vec4 o;uniform sampler2D K;
+void main(){vec3 n=abs(p.x)>abs(p.z)?vec3(sign(p.x),0,0):vec3(0,0,sign(p.z));
+ float f=no(p.xz*9.),s=sin((p.y+f*.02)*150.)*.5+sin((p.y*.8+f*.03)*410.)*.25,l=max(dot(n,SUN),0.)*.75+.12;
+ vec3 c=mix(vec3(.17,.13,.11),vec3(.26,.20,.16),.5+.5*s)*l*vec3(1.,.74,.5)+vec3(.018,.026,.045)*(1.+s*.5);
+ c=mix(c,vec3(.016,.05,.085)*(.5+l),texture(K,uv).a*smoothstep(-.06,-.012,p.y)*.9);   // a slice of sea
+ if(SOLID){c=${SOLID?v3('wall'):'vec3(0)'}*(.78+.5*max(dot(n,SUN),0.));c=mix(c,WATER*.55,texture(K,uv).a*smoothstep(-.06,-.012,p.y)*.9);o=vec4(c,1);return;}
+ o=vec4(mix(BG,tone(c),smoothstep(-.17,-.02,p.y)),1);}`);
+
+const floor_=prog(`uniform mat4 M;out vec2 q;                 // the table the block sits on, for looks that want its shadow
+void main(){q=(vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.)*5.;gl_Position=M*vec4(q.x,-.172,q.y,1);}`,
+`in vec2 q;layout(location=0)out vec4 o;
+void main(){vec2 d=max(abs(q-vec2(.05,-.04))-1.,0.);float s=length(d);
+ o=vec4(BG*(1.-.34*exp(-s*s*38.)-.16*exp(-s*5.5)),1);}`);
+
+const line=prog(`layout(location=0)in vec4 a;layout(location=1)in vec4 b;layout(location=2)in vec4 c;
+uniform sampler2D H;uniform mat4 M;uniform vec2 V;uniform vec3 E,am;uniform float W,drop;out vec2 q;out float s;flat out float L,r,vis,kind,amp;
+void main(){vec3 pa=a.xyz,pb=b.xyz;vis=1.;amp=1.;kind=c.w;r=W*a.z;
+ if(drop>.5){r=W*mix(.5,c.y,a.w);amp=a.w*a.w;}
+ else{pa=vec3(a.x,lift(texture(H,a.xy*.5+.5),am.xy),a.y);pb=vec3(b.x,lift(texture(H,b.xy*.5+.5),am.xy),b.y);
+  float amt=c.z<.5?0.:c.z<1.5?am.x:c.z<2.5?am.y:am.z;                 // a.w, b.w: how far people must go before this line appears, or is buried
+  vis=smoothstep(a.w-.03,a.w+.03,amt)*(1.-smoothstep(b.w-.03,b.w+.03,amt));}
+ vec4 A=M*vec4(pa+normalize(E-pa)*.010,1),B=M*vec4(pb+normalize(E-pb)*.010,1);float wmin=min(A.w,B.w);
+ A/=A.w;B/=B.w;vec2 sa=A.xy*V*.5,sb=B.xy*V*.5,d=sb-sa;L=length(d);d=L>.01?d/L:vec2(1,0);
+ float e=r+1.5;vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1);q=vec2(mix(-e,L+e,k.x),mix(-e,e,k.y));s=mix(c.x,c.y,k.x);
+ gl_Position=vec4((sa+d*q.x+vec2(-d.y,d.x)*q.y)/V*2.,mix(A.z,B.z,k.x),1);if(wmin<.05||vis<.004)gl_Position=vec4(2,2,2,1);}`,
+`in vec2 q;in float s;flat in float L,r,vis,kind,amp;uniform float time,fade,drop;layout(location=1)out vec4 o;
+void main(){float d=length(vec2(q.x-clamp(q.x,0.,L),q.y))-r,c=clamp(.5-d,0.,1.)*min(1.,r*2.+.1)*fade;
+ if(drop>.5){o=vec4(0,0,c*amp,0);return;}
+ c*=vis;
+ o=kind<.5?vec4(c,0,0,c*pow(.5+.5*sin(s*.3+time*3.),6.)*.3):vec4(0,c*.9,0,0);}`);
+
+const show=prog(FULL,`in vec2 uv;uniform sampler2D S,R;uniform vec2 V;out vec4 o;
+void main(){vec3 c=texture(S,uv).rgb;vec4 r=textureLod(R,uv,0.),g=vec4(0);
+ for(int l=1;l<6;l++){vec2 e=exp2(float(l))*.6/V;g+=(textureLod(R,uv+e,float(l))+textureLod(R,uv-e,float(l))+textureLod(R,uv+vec2(e.x,-e.y),float(l))+textureLod(R,uv+vec2(-e.x,e.y),float(l)))*.05;}
+ vec3 blue=WATER,made=MADE;
+ if(INK){                                                   // drawn on: a pale casing, then the line, as on a printed map
+  c=mix(c,mix(BG,vec3(1.),.5),min(.6,(g.r+g.g)*1.5));c=mix(c,blue,r.r);c=mix(c,made,r.g);c=mix(c,DROP,min(1.,r.b*1.5));
+  o=vec4(c+(ha(gl_FragCoord.xy)-.5)/255.,1);return;}
+ c*=1.-min(.55,(g.r+g.g)*.9);
+ c=mix(c,blue,r.r)+blue*g.r*.5;
+ c=mix(c,made,r.g)+made*g.g*.5+vec3(.55,.5,.4)*r.a;
+ c=mix(c,DROP,r.b)+vec3(.35,.65,1.)*g.b*1.1;
+ o=vec4(c+(ha(gl_FragCoord.xy)-.5)/255.,1);}`);
+
+const mkTex=(filter,mip)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:filter);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filter);
+ for(const w of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,w,gl.CLAMP_TO_EDGE);return t};
+const texH=mkTex(lin?gl.LINEAR:gl.NEAREST);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,N,N,0,gl.RGBA,gl.FLOAT,null);
+const texK=mkTex(gl.LINEAR);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+const BN=N*2, texB=mkTex(gl.LINEAR);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,BN,BN,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+const fbTo=t=>{const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return f};
+const fbB=fbTo(texB), vao0=gl.createVertexArray(), vaoLand=gl.createVertexArray(), vaoWall=gl.createVertexArray();
+const bufI=gl.createBuffer(), bufW=gl.createBuffer(), bufR=gl.createBuffer(), bufD=gl.createBuffer();
+let nI=0, nW=0;
+{const q=new Uint32Array((N-1)*(N-1)*6);let j=0;for(let z=0;z<N-1;z++)for(let x=0;x<N-1;x++){const i=z*N+x;q[j++]=i;q[j++]=i+N;q[j++]=i+1;q[j++]=i+1;q[j++]=i+N;q[j++]=i+N+1}
+ gl.bindVertexArray(vaoLand);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,bufI);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,q,gl.STATIC_DRAW);nI=j;
+ const w=[],e=1-1/N,pt=(x,z)=>w.push(x,z,1,x,z,0);                 // the cut sides of the block
+ for(let k=0;k<=N;k++)pt(mix(-e,e,k/N),e);for(let k=0;k<=N;k++)pt(e,mix(e,-e,k/N));for(let k=0;k<=N;k++)pt(mix(e,-e,k/N),-e);for(let k=0;k<=N;k++)pt(-e,mix(-e,e,k/N));
+ gl.bindVertexArray(vaoWall);gl.bindBuffer(gl.ARRAY_BUFFER,bufW);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(w),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);nW=w.length/3}
+const lines=b=>{const v=gl.createVertexArray();gl.bindVertexArray(v);gl.bindBuffer(gl.ARRAY_BUFFER,b);
+ [0,16,32].forEach((o,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,4,gl.FLOAT,false,48,o);gl.vertexAttribDivisor(i,1)});return v};
+const vaoR=lines(bufR), vaoD=lines(bufD), dropData=f32(650*20*12);
+gl.bindBuffer(gl.ARRAY_BUFFER,bufD);gl.bufferData(gl.ARRAY_BUFFER,dropData.byteLength,gl.DYNAMIC_DRAW);
+gl.bindVertexArray(null);
+
+let baked='';
+function upload(){                                         // send the land to the graphics card
+ for(const a of[h,dM,dH]){for(let k=0;k<N;k++){a[k]=a[k+N];a[NN-N+k]=a[NN-2*N+k]}for(let k=0;k<N;k++){a[k*N]=a[k*N+1];a[k*N+N-1]=a[k*N+N-2]}}
+ tall=1;for(let i=0,j=0;i<NN;i++,j+=4){tex[j]=h[i];tex[j+1]=dM[i];tex[j+2]=dH[i];tex[j+3]=pond[i];if(h[i]>tall)tall=h[i];
+  kb[j]=mine[i]*255;kb[j+1]=farm[i]*255;kb[j+2]=sea[i]?0:wCo[i]*255;kb[j+3]=sea[i]*255}
+ gl.bindTexture(gl.TEXTURE_2D,texH);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,N,N,gl.RGBA,gl.FLOAT,tex);
+ gl.bindTexture(gl.TEXTURE_2D,texK);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,N,N,gl.RGBA,gl.UNSIGNED_BYTE,kb);
+ baked='';if(ready){gl.bindBuffer(gl.ARRAY_BUFFER,bufR);gl.bufferData(gl.ARRAY_BUFFER,seg,gl.STATIC_DRAW)}}
+
+let W=0,H=0,scale=min(devicePixelRatio||1,1.5),fbo,fbS,fbR,texS,texR,bag=[];
+function size(){
+ const r=cv.getBoundingClientRect(),w=max(2,r.width*scale|0),hh=max(2,r.height*scale|0);if(w==W&&hh==H)return;
+ W=cv.width=w;H=cv.height=hh;bag.forEach(f=>f());
+ const rb=(fmt,at)=>{const b=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,b);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,4,fmt,W,H);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,at,gl.RENDERBUFFER,b);return b};
+ fbo=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
+ const bs=[rb(gl.RGBA8,gl.COLOR_ATTACHMENT0),rb(gl.RGBA8,gl.COLOR_ATTACHMENT1),rb(gl.DEPTH_COMPONENT24,gl.DEPTH_ATTACHMENT)];
+ texS=mkTex(gl.LINEAR);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,W,H);texR=mkTex(gl.LINEAR,1);gl.texStorage2D(gl.TEXTURE_2D,floor(Math.log2(max(W,H)))+1,gl.RGBA8,W,H);
+ fbS=fbTo(texS);fbR=fbTo(texR);
+ bag=[()=>{bs.forEach(b=>gl.deleteRenderbuffer(b));[fbo,fbS,fbR].forEach(f=>gl.deleteFramebuffer(f));gl.deleteTexture(texS);gl.deleteTexture(texR)}]}
+
+const cam={az:-.3,el:.46,d:5.8,x:0,y:.02,z:.1}, FOV=Math.tan(13*PI/180);
+let eye,fw,rt,uv3,M;
+function aim(){
+ const ce=cos(cam.el),dd=cam.d*max(1,1.12*H/W);
+ fw=[-sin(cam.az)*ce,-sin(cam.el),-cos(cam.az)*ce];eye=[cam.x-fw[0]*dd,cam.y-fw[1]*dd,cam.z-fw[2]*dd];
+ rt=[cos(cam.az),0,-sin(cam.az)];uv3=[rt[1]*fw[2]-rt[2]*fw[1],rt[2]*fw[0]-rt[0]*fw[2],rt[0]*fw[1]-rt[1]*fw[0]];
+ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],f=1/FOV,a=W/H,nr=.1,fr=16,A=(fr+nr)/(nr-fr),B=2*fr*nr/(nr-fr),e=[-dot(rt,eye),-dot(uv3,eye),-dot(fw,eye)];
+ M=[0,1,2].flatMap(i=>[rt[i]*f/a,uv3[i]*f,-fw[i]*A,fw[i]]);M.push(e[0]*f/a,e[1]*f,-e[2]*A+B,e[2])}
+
+const S={aM:0,aH:0,aC:0,cl:0,gone:0,fade:0,rip:[9,9,9]};  // how far people have gone: mining, gullying, ditching; cl: how much farmland is bare
+const hNow=p=>h[p]+S.aM*dM[p]+S.aH*dH[p];
+const P=(p,raw)=>[((raw?p%N:px[p])+.5)/N*2-1,hNow(p)*YS,((raw?floor(p/N):pz[p])+.5)/N*2-1];
+function pick(x,y){                                        // where on the land is the finger?
+ const r=cv.getBoundingClientRect(),u=((x-r.left)/r.width*2-1)*FOV*W/H,v=(1-(y-r.top)/r.height*2)*FOV;
+ const d=[0,1,2].map(i=>fw[i]+rt[i]*u+uv3[i]*v);
+ for(let s=.3;s<11;s+=.004){const X=floor((eye[0]+d[0]*s+1)*N/2),Z=floor((eye[2]+d[2]*s+1)*N/2),i=Z*N+X;
+  if(X>=0&&Z>=0&&X<N&&Z<N&&inside[i]&&eye[1]+d[1]*s<=hNow(i)*YS)return i}
+ return-1}
+
+function draw(time){
+ size();aim();
+ gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,texK);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texB);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texH);
+ const key=S.aM.toFixed(3)+S.aH.toFixed(3);
+ if(key!=baked){baked=key;gl.bindFramebuffer(gl.FRAMEBUFFER,fbB);gl.viewport(0,0,BN,BN);gl.disable(gl.DEPTH_TEST);gl.useProgram(bake.p);gl.uniform2f(bake.u.am,S.aM,S.aH);gl.bindVertexArray(vao0);gl.drawArrays(gl.TRIANGLES,0,3)}
+ gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,W,H);
+ const C0=gl.COLOR_ATTACHMENT0,C1=gl.COLOR_ATTACHMENT1;gl.drawBuffers([C0,C1]);gl.depthMask(true);
+ gl.clearBufferfv(gl.COLOR,0,[...rgb('bg'),1]);gl.clearBufferfv(gl.COLOR,1,[0,0,0,0]);gl.clearBufferfv(gl.DEPTH,0,[1]);
+ gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.drawBuffers([C0,gl.NONE]);
+ if(SHADOW){gl.useProgram(floor_.p);gl.uniformMatrix4fv(floor_.u.M,false,M);gl.bindVertexArray(vao0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+ let u=wall.u;gl.useProgram(wall.p);gl.uniformMatrix4fv(u.M,false,M);gl.uniform4f(u.am,S.aM,S.aH,S.aC,S.cl);gl.uniform1i(u.K,2);gl.bindVertexArray(vaoWall);gl.drawArrays(gl.TRIANGLE_STRIP,0,nW);
+ u=land.u;gl.useProgram(land.p);gl.uniformMatrix4fv(u.M,false,M);gl.uniform1i(u.B,1);gl.uniform1i(u.K,2);gl.uniform3fv(u.E,eye);gl.uniform3fv(u.rip,S.rip);gl.uniform1f(u.tall,max(tall,600));
+ gl.uniform4f(u.am,S.aM,S.aH,S.aC,S.cl);gl.uniform1f(u.gone,S.gone);gl.uniform1f(u.time,time);
+ gl.bindVertexArray(vaoLand);gl.drawElements(gl.TRIANGLES,nI,gl.UNSIGNED_INT,0);
+ gl.drawBuffers([gl.NONE,C1]);gl.depthMask(false);gl.enable(gl.BLEND);gl.blendEquation(gl.MAX);
+ u=line.u;gl.useProgram(line.p);gl.uniformMatrix4fv(u.M,false,M);gl.uniform2f(u.V,W,H);gl.uniform3fv(u.E,eye);gl.uniform3f(u.am,S.aM,S.aH,S.aC);gl.uniform1f(u.W,H/880*(4.6/cam.d)**.7);gl.uniform1f(u.time,time);
+ if(segN&&S.fade>0){gl.uniform1f(u.drop,0);gl.uniform1f(u.fade,S.fade);gl.bindVertexArray(vaoR);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,segN);
+  gl.disable(gl.DEPTH_TEST);gl.uniform1f(u.fade,S.fade*.12);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,segN);gl.enable(gl.DEPTH_TEST)}  // and faintly through the hills
+ const k=tails();if(k){gl.uniform1f(u.drop,1);gl.uniform1f(u.fade,1);gl.bindVertexArray(vaoD);gl.bindBuffer(gl.ARRAY_BUFFER,bufD);gl.bufferSubData(gl.ARRAY_BUFFER,0,dropData,0,k*12);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,k)}
+ gl.disable(gl.BLEND);
+ gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fbo);
+ [[C0,fbS],[C1,fbR]].forEach(([c,f])=>{gl.readBuffer(c);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,f);gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.NEAREST)});
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);gl.useProgram(show.p);gl.uniform1i(show.u.R,1);gl.uniform2f(show.u.V,W,H);
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texR);gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texS);
+ gl.bindVertexArray(vao0);gl.drawArrays(gl.TRIANGLES,0,3)}
+
+/* ---------- 4. DROPS: each runs cell to cell, always the steepest way down ---------- */
+let drops=[], rainDebt=0, spot=-1;
+const TAIL=18, flow=p=>S.aM>.5?rcvV[p]:rcv[p];
+function pour(c,mine){const d={c,f:0,old:[],mine,life:1};if(drops.length<600)drops.push(d);return d}
+function run(dt){
+ for(const d of drops){const r=flow(d.c);
+  if(r==d.c){d.life-=dt*3;continue}
+  d.f+=dt*(14+9*Math.log2(max(1,A[d.c])))*(d.mine?.55:1);
+  while(d.f>=1&&flow(d.c)!=d.c){d.f--;d.old.unshift(d.c);if(d.old.length>TAIL)d.old.pop();d.c=flow(d.c)}}
+ drops=drops.filter(d=>d.life>0)}
+function tails(){
+ let k=0;const put=(a,b,v,fat)=>dropData.set([a[0],a[1],a[2],v,b[0],b[1],b[2],v,0,fat,0,0],k++*12);
+ for(const d of drops){
+  const raw=S.aM>.5&&zoneOf[d.c]==1,r=flow(d.c),a=P(d.c,raw),b=P(r,raw),hd=a.map((v,i)=>mix(v,b[i],r==d.c?0:min(d.f,1))),fat=d.mine?2.6:1.1;
+  put(hd,hd,d.life,fat*1.35);let was=hd;
+  const l=[d.c,...d.old].slice(0,TAIL-1);l.forEach((c,j)=>{const q=P(c,raw);put(q,was,d.life*(1-j/l.length),fat);was=q})}
+ return k}
+const chan=p=>{const a=[0,S.aM,S.aH,S.aC][zoneOf[p]];return natR[p]>a||novR[p]<=a};   // is there a channel here right now?
+function reach(p,now){let d=0;for(let k=0;k<5000&&!(now?chan(p):A[p]>=THR);k++){const r=now?flow(p):rcv[p];if(r==p)break;d+=gap(p,r);p=r}return round(d*CELL/10)*10}
+
+/* ---------- 5. THE STORY: everything is a function of t ---------- */
+const END=158, beats=[                                      // [until, line, smaller line]
+ [6,'Water, rock and time shape the land.',''],
+ [14,'Geomorphology is the science of how.','Most of its theory was built in places like this.'],
+ [20,'Where does that science look?','157 highly cited studies, most from cool mountains in North America and Europe.'],
+ [27,'75% studied land called natural.','9% studied land that people had reshaped.'],
+ [33.5,'But people have reshaped land for at least 12,000 years.','Often faster than nature does, and in wholly new ways.'],
+ [40.5,'For coal, we take the top off a mountain.','The broken rock fills the valley beside it.'],
+ [48.5,'Then engineers draw new streams onto it.','In Appalachia: four times the channel on the same ground.'],
+ [56.5,'For crops, settlers cleared the hills.','South Carolina’s Piedmont, in the 1700s.'],
+ [65.5,'Nobody meant to make gullies.','On bare soil, channels began where none could start before.'],
+ [75,'The farms were abandoned. The forest came back.','The gullies are still there, under the trees.'],
+ [84,'For fewer mosquitoes, we ditched the marsh.','More than 90% of the salt marshes from Maine to Virginia.'],
+ [91,'Further south, enslaved people dug ditches for rice.','Those ditches still cut the coast of South Carolina and Georgia.'],
+ [99,'Three places. Three reasons.','Planned or accidental. Kept up or long abandoned.'],
+ [108.5,'One result: more channels, draining the land.','And shapes that no river would have made.'],
+ [116.5,'We call them novel landforms.','Made by people, with no natural twin. The name comes from ecology’s novel ecosystems.'],
+ [124.5,'They outlast the reasons we made them.','And they can’t be explained without us.'],
+ [142.3,'So people belong inside the theory.','Shaping the land, and shaped by it.'],
+ [END,'What we don’t know yet.',''],
+ [1e9,'Your turn.','Move the sliders. Tap the land to drop water.']];
+const shots=[ // t, azimuth, elevation, distance, what to look at: 0 everything, 1 a mine, 2 the hills, 3 the marsh
+ [0,-.32,.46,5.8,0],[14,-.08,.52,5.6,0],[27,.10,.58,5.6,0],[34.5,.30,.60,3.2,1],[41,.48,.56,2.8,1],[48.5,.34,.58,3.1,1],[53,.12,.62,3.0,2],[64,-.08,.56,2.7,2],[73.5,-.18,.58,2.9,2],[78,-.26,.60,2.7,3],[89,-.08,.64,2.9,3],[95.5,.06,.70,5.6,0],[124,.34,.64,5.7,0],[END,.72,.58,5.8,0]];
+const look=k=>k==1?[mines[1]?mines[1].cx:.08,.10,mines[1]?mines[1].cz:-.68]:k==2?[0,.03,.10]:k==3?[0,0,.66]:[0,.02,.10];
+const rains=[[7,13.5,150,0],[42.5,48,70,1],[57,65,110,2],[85,90.5,45,3],[99,108,110,0]];   // from, to, drops per second, where
+function story(t){
+ const s=beats.find(b=>t<b[0]);say(s[1],s[2]);
+ S.aM=ss(34,42.5,t);S.cl=ss(49.5,54,t)-ss(66.5,72,t);S.aH=ss(57,64,t);S.aC=ss(76.5,85,t);S.gone=0;S.fade=ss(8,10,t);
+ const p=t<19.5?'':t<27?'lit':t<33.7?'':t<124.5?'three':t<142.3?'ring':'ask';panel(p);
+ if(p=='lit')bars.forEach((e,i)=>e.style.width=[75,12,9,3][i]*ss(20.6+i*.9,22+i*.9,t)+'%');
+ if(p=='three')rows.forEach((r,i)=>r.el.classList.toggle('off',t<[33.7,49,76][i]));
+ if(p=='ring')loop((t-126.5)/14);
+ if(p=='ask')asks.forEach((e,i)=>e.style.opacity=ss(143+i*2.6,144.5+i*2.6,t));
+ if(still)return;
+ let i=0;while(i<shots.length-2&&t>shots[i+1][0])i++;
+ const a=shots[i],b=shots[i+1],k=ss(a[0],b[0],t),A=look(a[4]),B=look(b[4]);
+ Object.assign(cam,{az:mix(a[1],b[1],k),el:mix(a[2],b[2],k),d:mix(a[3],b[3],k),x:mix(A[0],B[0],k),y:mix(A[1],B[1],k),z:mix(A[2],B[2],k)})}
+
+/* ---------- 6. WORDS, SLIDERS, HANDS ---------- */
+let mode='story', t=0, playing=true, goal=[0,0,0], away=0, shown='', pan='-', met='';
+function say(a,b){const k=a+'|'+b;if(k==shown)return;const first=!shown;shown=k;const w=$('#words');
+ const put=()=>{if(shown==k){$('h1').textContent=a;$('#words p').textContent=b;w.style.opacity=1}};
+ if(frozen||first||mode!='story')put();else{w.style.opacity=0;setTimeout(put,380)}}
+function panel(p){if(p!=pan){pan=p;$$('.box').forEach(e=>e.classList.toggle('off',e.id!=p))}}
+$('#lit').innerHTML=[['75%','land called natural'],['12%','climate change'],['9%','land people reshaped'],['3%','both, side by side']].map(([a,b],i)=>`<div${i==2?' class="hot"':''}><b>${a}</b><span>${b}</span><div class="bar"><i></i></div></div>`).join('')+'<small>What 157 of the most-cited geomorphology studies were about.</small>';
+$('#three').innerHTML=[['Mountaintop mines','for coal · on purpose','How much of the mountains is mined'],['Farm gullies','for crops · by accident','How far the gullies have cut'],['Marsh ditches','to dry it out · on purpose','How much of the marsh is ditched']]
+ .map(([a,b,c])=>`<div class="row off"><div class="hd"><b>${a}</b><span>${b}</span></div><input type="range" min="0" max="100" value="0" aria-label="${c}"><div class="bar"><i></i><i class="v"></i></div><div class="x"><b>×1.0</b>the length of channel</div></div>`).join('')+'<small>Counted on this invented land. The mine’s drains are spaced to match the fourfold measured in Appalachia.</small>';
+const bars=$$('#lit i'), asks=$$('#ask p,#ask a'), steps=$$('#ring g'), LOOP=$('#loop'), LEN=LOOP.getTotalLength();
+const rows=$$('.row').map((el,i)=>{const r={el,inp:el.querySelector('input'),n:el.querySelector('.bar i'),v:el.querySelector('.v'),x:el.querySelector('.x b')};
+ r.inp.oninput=()=>{explore();goal[i]=r.inp.value/100};return r});
+function loop(f){f=clamp(f);steps.forEach((e,i)=>e.classList.toggle('on',f>=i/4-.001&&f>0));
+ const p=LOOP.getPointAtLength(f<.75?f/.75*240:240+(f-.75)/.25*(LEN-240));$('#runner').setAttribute('cx',p.x);$('#runner').setAttribute('cy',p.y);$('#runner').style.opacity=f>0&&f<1?1:0}
+function meters(){                                         // sliders and bars follow the land
+ if(!ready)return;const a=[S.aM,S.aH,S.aC],k=a.map(v=>v.toFixed(3))+mode;if(k==met)return;met=k;
+ rows.forEach((r,i)=>{const x=ratio(i+1,a[i]);if(mode=='story')r.inp.value=round(a[i]*100);
+  r.n.style.width=min(x,1)/MAXR*100+'%';r.v.style.width=max(0,x-1)/MAXR*100+'%';r.x.textContent='×'+x.toFixed(1)})}
+function tell(){if(mode!='explore'||spot<0||!ready)return;  // how far to the nearest channel, then and now?
+ const now=reach(spot,1),was=reach(spot,0);
+ say(now?`Your drop runs ${now}\u00a0m to reach a channel.`:'Your drop landed in a channel.',now==was?'Just as far as before people came.':`Before people, from this same spot: ${was}\u00a0m.`)}
+const HINT=['Your turn.','Move the sliders. Tap the land to drop water.'];
+function explore(){if(mode=='explore')return;mode='explore';playing=false;goal=[S.aM,S.aH,S.aC];away=S.aH>.05&&S.cl<S.aH*.5?1:0;S.fade=1;panel('three');rows.forEach((r,i)=>{r.el.classList.remove('off');r.inp.value=round(goal[i]*100)});
+ $('#leave').hidden=false;say(...HINT);btn()}
+function btn(){$('#play').textContent=playing?'Pause':t>0&&t<END?'Play':'Play the story';$('#leave').textContent=away?'People return':'People leave'}
+$('#play').onclick=()=>{if(!playing){spot=-1;away=0;$('#leave').hidden=true;if(t>=END||!t){t=0;drops=[];if(!still)begin(seed)}mode='story'}playing=!playing;btn()};
+$('#fresh').onclick=()=>{drops=[];spot=-1;if(mode=='explore'){S.aM=S.aH=S.aC=S.cl=0;shown='';say(...HINT)}begin(1+floor(Math.random()*99999))};
+$('#leave').onclick=()=>{away=1-away;btn()};
+addEventListener('keydown',e=>{if(e.key==' '&&!/BUTTON|INPUT|A/.test(e.target.tagName)){e.preventDefault();$('#play').click()}});
+
+const touches=new Map();let moved=0,pinch=0,vaz=0;
+cv.onpointerdown=e=>{touches.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId);if(touches.size==1)moved=0;pinch=0;vaz=0};
+cv.onpointermove=e=>{const p=touches.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];touches.set(e.pointerId,[e.clientX,e.clientY]);moved+=abs(dx)+abs(dy);
+ if(moved<6)return;explore();
+ if(touches.size==2){const[a,b]=[...touches.values()],w=hypot(a[0]-b[0],a[1]-b[1]);if(pinch)cam.d=clamp(cam.d*pinch/w,1.2,8);pinch=w}
+ else{vaz=-dx*.006;cam.az+=vaz;cam.el=clamp(cam.el+dy*.005,.15,1.5)}};
+cv.onpointerup=cv.onpointercancel=e=>{touches.delete(e.pointerId);if(e.type=='pointerup'&&moved<6&&ready&&fw){const c=pick(e.clientX,e.clientY);if(c>=0)release(c)}};
+function release(c){explore();spot=c;const p=P(c);S.rip=[p[0],p[2],0];pour(c,1);tell()}
+cv.addEventListener('wheel',e=>{e.preventDefault();explore();cam.d=clamp(cam.d*exp(e.deltaY*.0012),1.2,8)},{passive:false});
+
+/* ---------- 7. TIME ---------- */
+function begin(s){birth(s);$('nav small').textContent='Space bar pauses.';upload();met=''}
+let last=0,slow=0,frames=0,ms=0;const stat=window.stat={};
+function act(dt){                                          // one moment
+ if(mode=='story'){if(playing&&(ready||t<5))t+=dt;story(t);if(t>=END&&!frozen){t=END;explore()}}
+ else{const e=still?1:1-exp(-dt*5),was=S.aM+S.aH+S.aC;
+  if(ready)['aM','aH','aC'].forEach((k,i)=>{S[k]+=(goal[i]-S[k])*e;if(abs(S[k]-goal[i])<.002)S[k]=goal[i]});
+  const g=still?1:1-exp(-dt*1.2);S.gone+=(away-S.gone)*g;S.cl+=(S.aH*(1-away)-S.cl)*(still?1:1-exp(-dt*2.5));
+  if(abs(S.aM+S.aH+S.aC-was)>1e-4&&spot>=0)tell();
+  if(!touches.size&&abs(vaz)>1e-4&&!still){cam.az+=vaz;vaz*=exp(-dt*5)}}
+ S.rip[2]+=dt*.9;
+ if(ready&&(playing||frozen)&&mode=='story'){const r=rains.find(r=>t>r[0]&&t<r[1]);if(r&&!still){rainDebt+=dt*r[2];const c=look(r[3]);
+  for(let k=0;k<500&&rainDebt>1;k++){const p=ord[floor(Math.random()*n)],[X,Z]=XZ(p);if(!r[3]||hypot(X-c[0],Z-c[2])<(r[3]==1?.3:.5)){pour(p);rainDebt--}}}}
+ if(ready&&(playing||mode=='explore'||frozen))run(dt)}
+function frame(now){
+ requestAnimationFrame(frame);const dt=clamp((now-last)/1e3,.001,.05);
+ if(!ready){if(now-(frame.e||0)>30){const a=performance.now();frame.e=now;erode();upload();stat.erode=performance.now()-a;if(ready)stat.ready=performance.now()|0}}
+ else if(last&&!document.hidden){ms+=now-last;if(++frames==60){stat.frame=ms/60;if(ms/60>21&&scale>.6&&++slow>1){scale*=.85;slow=0}frames=ms=0}}  // slow machine: draw fewer pixels
+ last=now;act(dt);meters();$('#prog').style.width=mode=='story'?t/END*100+'%':0;draw(now/1e3)}
+
+begin(+url.get('seed')||7);
+if(frozen){
+ t=+url.get('t');playing=false;const k=t<3.5?floor(t*20):STEPS;while(step<k&&!ready)erode();upload();
+ const T=t;if(t>END){t=END;story(t);explore()}else for(let i=240;i>=0;i--){t=T-i/60;act(1/60)}
+ t=T;if(mode=='story'){btn();story(t)}
+ const again=()=>{meters();draw(5);requestAnimationFrame(again)};again();$('#prog').style.width=t/END*100+'%'
+}else{
+ if(still){while(!ready)erode();upload();cam.el=.62;cam.az=.1;explore();goal=[1,1,1]}
+ requestAnimationFrame(frame)}
+</script>
+</html>

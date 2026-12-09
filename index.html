@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VisualOrchestra: small worlds that explain science</title>
+<meta name="description" content="An effort to democratize science communication: open instructions that let an AI coding agent turn a paper into a small interactive world, in the look of the paper itself. With examples.">
+<style>
+:root{--bg:#f6f2ea;--ink:#1d1a16;--soft:#4a443c;--mute:#6f675d;--rule:#d9d2c5;--link:#1b5a85;
+ --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;margin:0}
+html{background:var(--bg);color:var(--ink);font:18px/1.55 var(--serif);-webkit-text-size-adjust:100%}
+body{max-width:1120px;margin:0 auto;padding:0 28px 80px}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+header{display:flex;justify-content:space-between;align-items:baseline;padding:26px 0 0;font:15px var(--sans)}
+header b{font:600 17px var(--serif);letter-spacing:.01em}
+header nav a{margin-left:22px;color:var(--soft);text-decoration:none}header nav a:hover{color:var(--ink);text-decoration:underline}
+h1{font-weight:600;font-size:clamp(34px,5.2vw,62px);line-height:1.06;letter-spacing:-.015em;max-width:15em;margin:min(9vh,104px) 0 .5em;text-wrap:balance}
+.lede{font-size:clamp(18px,1.75vw,22px);line-height:1.5;max-width:35em;color:var(--soft)}
+.lede+.lede{margin-top:.8em}
+h2{font-weight:600;font-size:clamp(24px,2.6vw,32px);line-height:1.15;margin:min(11vh,116px) 0 .35em;padding-top:22px;border-top:1px solid var(--rule)}
+h2+p{max-width:36em;color:var(--soft);margin-bottom:30px}
+.grid{display:grid;gap:38px 30px;grid-template-columns:repeat(2,1fr)}
+.grid.three{grid-template-columns:repeat(3,1fr);gap:30px 24px}
+figure a.pic,figure video{display:block;border-radius:5px;overflow:hidden;background:#0b0f18;aspect-ratio:16/9;width:100%}
+figure img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+figure a.pic:hover img,figure a.pic:focus-visible img{transform:scale(1.025)}
+figure.light a.pic{outline:1px solid var(--rule);outline-offset:-1px}
+figcaption{padding-top:12px}
+figcaption a.t{font-weight:600;font-size:20px;color:var(--ink);text-decoration:none}
+figcaption a.t:hover{text-decoration:underline}
+figcaption b{font-weight:600;font-size:20px}
+figcaption p{color:var(--soft);font-size:16.5px;line-height:1.45;margin-top:3px;max-width:30em}
+figcaption small,.meta{display:block;font:13px/1.4 var(--sans);color:var(--mute);margin-top:7px}
+.three figcaption a.t,.three figcaption b{font-size:18px}.three figcaption p{font-size:15.5px}
+.steps{font:15px/1.9 var(--sans);color:var(--soft);margin:6px 0 24px}
+.steps b{font-weight:600;color:var(--ink)}.steps i{font-style:normal;color:var(--mute);margin:0 .5em}
+pre{font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#ece6da;border-radius:5px;padding:16px 18px;overflow-x:auto;max-width:44em;color:#2a2622}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px 48px;max-width:none}
+.cols p{max-width:32em;color:var(--soft);margin-bottom:.8em}
+footer{margin-top:min(12vh,120px);padding-top:22px;border-top:1px solid var(--rule);font:13.5px/1.6 var(--sans);color:var(--mute)}
+footer p{max-width:62em;margin-bottom:.7em}footer a{color:var(--soft)}
+@media (max-width:860px){.grid,.grid.three,.cols{grid-template-columns:1fr}.grid.three{gap:34px}body{padding:0 20px 60px}h1{margin-top:min(6vh,56px)}header nav a{margin-left:14px}}
+@media (min-width:861px) and (max-width:1000px){.grid.three{grid-template-columns:repeat(2,1fr)}}
+@media (prefers-reduced-motion:reduce){figure img{transition:none}}
+</style>
+
+<header>
+ <b>VisualOrchestra</b>
+ <nav><a href="#make">Make your own</a><a href="https://github.com/matthewross07/VisualOrchestra">GitHub</a></nav>
+</header>
+
+<main>
+<h1>Small worlds that explain science.</h1>
+<p class="lede">Good science communication has mostly belonged to people with a design team. This is an effort to change that: to democratize it, so that anyone with a paper and an afternoon can make something clear, honest and good to look at.</p>
+<p class="lede">VisualOrchestra is a set of open instructions that an AI coding agent follows. It reads your paper, takes its look from your own figures, and builds a small interactive world that tells one idea and then hands the viewer the dial. Here is what it has made so far.</p>
+
+<h2 id="looks">One world, three looks</h2>
+<p>The same invented landscape and the same story. The first is how I had been drawing things. The second was read off the figures of the paper it explains. The third follows a one-line instruction.</p>
+<div class="grid three">
+ <figure><a class="pic" href="demos/novel-landforms/"><img src="media/novel-landforms.jpg" alt="A block of mountains, hills and marsh lit by a low sun against a dark background, with glowing blue rivers and orange ditches." loading="lazy" width="1120" height="630"></a>
+  <figcaption><a class="t" href="demos/novel-landforms/">Night</a><p>A lit block floating in the dark, water that glows.</p></figcaption></figure>
+ <figure class="light"><a class="pic" href="demos/novel-landforms-paper/"><img src="media/novel-landforms-paper.jpg" alt="The same landscape as a pale grey relief model on a white page, rivers inked in blue and people-made channels in red." loading="lazy" width="1120" height="630"></a>
+  <figcaption><a class="t" href="demos/novel-landforms-paper/">Paper</a><p>White page, grey relief, red for what people made: the paper’s own figures.</p></figcaption></figure>
+ <figure class="light"><a class="pic" href="demos/novel-landforms-paper/?look=survey"><img src="media/novel-landforms-survey.jpg" alt="The same landscape as a plaster model on cream paper with sepia type, blue rivers and vermilion channels." loading="lazy" width="1120" height="630"></a>
+  <figcaption><a class="t" href="demos/novel-landforms-paper/?look=survey">Survey</a><p>“Make it feel like an old survey sheet.”</p></figcaption></figure>
+</div>
+
+<h2 id="microworlds">Microworlds</h2>
+<p>Each is one HTML file with nothing to install. The land is invented and grown by rules in your browser; the numbers in the text are real and sourced. Watch the story, then drag the land and turn the dial.</p>
+<div class="grid">
+ <figure><a class="pic" href="demos/mountaintop-mine/"><img src="media/mountaintop-mine.jpg" alt="An invented Appalachian valley, half of it flattened into a grey mine, with orange salty water seeping from the valley fill into green forest streams." loading="lazy" width="1120" height="630"></a>
+  <figcaption><a class="t" href="demos/mountaintop-mine/">What a mountaintop mine leaves behind</a>
+  <p>Shape, water, salt and time in an invented Appalachian valley, with a year of real stream records from West Virginia.</p>
+  <small>63 KB · a four-minute story, then your turn · <a href="demos/mountaintop-mine/NOTES.md">notes and sources</a></small></figcaption></figure>
+ <figure><a class="pic" href="demos/river-begins/"><img src="media/river-begins.jpg" alt="An invented mountain valley with a glowing river network and a dial reading 0.10 square kilometres." loading="lazy" width="1120" height="630"></a>
+  <figcaption><a class="t" href="demos/river-begins/">Where does a river begin?</a>
+  <p>One valley and one dial: how much land has to drain to a spot before a map calls it a river.</p>
+  <small>36 KB · an 80-second story, then your turn · <a href="demos/river-begins/NOTES.md">notes and sources</a></small></figcaption></figure>
+ <figure><a class="pic" href="demos/novel-landforms/"><img src="media/novel-landforms.jpg" alt="Mountains, hills and a salt marsh in one block, with mines, gullies and ditches drawn in orange." loading="lazy" width="1120" height="630"></a>
+  <figcaption><a class="t" href="demos/novel-landforms/">Novel landforms</a>
+  <p>Mines, gullies and ditches as landforms with no natural twin. After Braswell, Mallard &amp; Ross (2026) in <i>Earth’s Future</i>.</p>
+  <small>48 KB · a two-and-a-half-minute story, then three sliders</small></figcaption></figure>
+ <figure><a class="pic" href="demos/stein-valley/"><img src="media/stein-valley.jpg" alt="A real valley in British Columbia as a block of terrain with a satellite image draped over it." loading="lazy" width="1120" height="630"></a>
+  <figcaption><a class="t" href="demos/stein-valley/">The river question, on a real valley</a>
+  <p>The same story on real ground: Stein Valley, British Columbia, with its elevation, rivers and satellite image packed into the page.</p>
+  <small>345 KB · a two-minute story, then the dial</small></figcaption></figure>
+</div>
+
+<h2 id="places">Real places in daylight</h2>
+<p>A day of light crossing a real landscape, in a page you can turn. These come from <a href="https://github.com/matthewross07/sonic_ray">sonicray</a>, my R package for path-traced films and pages of any place on Earth.</p>
+<div class="grid">
+ <figure><a class="pic" href="demos/longs-peak/"><img src="media/longs-peak.jpg" alt="Longs Peak, Colorado, as a block of real terrain in late afternoon light." loading="lazy" width="1120" height="630"></a>
+  <figcaption><a class="t" href="demos/longs-peak/">Longs Peak, Colorado</a><small>0.9 MB</small></figcaption></figure>
+ <figure><a class="pic" href="demos/grand-canyon/"><img src="media/grand-canyon.jpg" alt="The Grand Canyon as a block of real terrain, its buttes lit orange by a low sun." loading="lazy" width="1120" height="630"></a>
+  <figcaption><a class="t" href="demos/grand-canyon/">Grand Canyon</a><small>1.2 MB</small></figcaption></figure>
+</div>
+
+<h2 id="films">Films</h2>
+<p>When it has to play anywhere, the same ideas become a short silent film on real terrain. One idea each, a minute or two.</p>
+<div class="grid three">
+ <figure><video controls preload="none" playsinline poster="media/film-river-begins.jpg" src="films/river-begins.mp4"></video>
+  <figcaption><b>Where does a river begin?</b><p>One valley, four maps, and very different amounts of river.</p><small>2:00</small></figcaption></figure>
+ <figure><video controls preload="none" playsinline poster="media/film-watershed-ecosystem.jpg" src="films/watershed-ecosystem.mp4"></video>
+  <figcaption><b>The watershed as an instrument</b><p>Hubbard Brook, 1963: weigh what rains in and what flows out.</p><small>0:58</small></figcaption></figure>
+ <figure><video controls preload="none" playsinline poster="media/film-budyko.jpg" src="films/budyko.mp4"></video>
+  <figcaption><b>How much rain goes back to the sky</b><p>The Budyko curve, on Dry Creek, Idaho.</p><small>1:04</small></figcaption></figure>
+ <figure><video controls preload="none" playsinline poster="media/film-fragmentation.jpg" src="films/fragmentation.mp4"></video>
+  <figcaption><b>The same forest, in pieces</b><p>A hundred hectares in one block or twenty-five, and how much is left that is far from an edge.</p><small>0:38</small></figcaption></figure>
+ <figure><video controls preload="none" playsinline poster="media/film-poudre-fireworks.jpg" src="films/poudre-fireworks.mp4"></video>
+  <figcaption><b>One night on the Poudre</b><p>A water sample is a firework. A sensor is a light that stays on.</p><small>1:30 · with sound</small></figcaption></figure>
+ <figure><video controls preload="none" playsinline poster="media/film-grand-canyon.jpg" src="films/grand-canyon.mp4"></video>
+  <figcaption><b>A day over the Grand Canyon</b><p>First light to last, on real elevation.</p><small>0:40</small></figcaption></figure>
+</div>
+
+<h2 id="make">Make your own</h2>
+<p>The instructions are plain text files called skills. They are written for Claude Code and should work in any coding agent that can read files, though I have only tested Claude Code. They call no service and need no key.</p>
+<p class="steps"><b>Brief</b> the one idea, and a source for every number<i>→</i><b>Style</b> whose look it is<i>→</i><b>Storyboard</b><i>→</i><b>Build</b> one file<i>→</i><b>Check</b> by looking at frozen frames<i>→</i><b>Deliver</b> with notes on what is real</p>
+<pre>git clone https://github.com/matthewross07/VisualOrchestra
+# then, in your agent:
+Read VisualOrchestra/skills/visual-orchestra/SKILL.md and make a microworld
+that explains the paper in ~/Downloads/my-paper.pdf</pre>
+<p style="margin-top:22px">Say how it should look if you have a view (“like a field notebook”, or hand it a brand file). If you say nothing, it reads your figures and your prose and proposes a look from them. <a href="https://github.com/matthewross07/VisualOrchestra#readme">The README has the rest.</a></p>
+
+<h2 id="how">How this was made</h2>
+<div class="cols">
+ <p>I study rivers and the land around them, and I am not a designer. I built everything here with AI. I chose what to say, supplied the research and the data, looked at the results and made the decisions. Anthropic’s Claude wrote the code and most of the words under my direction, and looked at its own frames while it worked.</p>
+ <p>The skills are what we learned along the way, written down so the next page is easier. They borrow their shape from <a href="https://github.com/Ar9av/PaperOrchestra">PaperOrchestra</a> and from <a href="https://github.com/posit-dev/skills">Posit’s skills</a>. The science, and any mistakes in it, are mine. Each page’s notes say what was not checked.</p>
+</div>
+</main>
+
+<footer>
+ <p>Also by the same hand: <a href="https://github.com/matthewross07/sonic_ray">sonicray</a>, and <a href="https://matthewross07.github.io/the_last_ram/">The Last Ram</a>, a fifteen-minute budget mystery.</p>
+ <p>Data in the real-place pages: Copernicus DEM GLO-30 (© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA); contains modified Copernicus Sentinel data; BC Freshwater Atlas (Open Government Licence – British Columbia); WaterNet and HydroSHEDS v2 (CC BY 4.0); Terrain Tiles by Mapzen and others; EOxCloudless by EOX IT Services GmbH (CC BY 4.0). Stream records in the mining page are from Nippgen et al. (2017) by way of the <a href="https://cuahsi.shinyapps.io/mtm_baseflow/">Mud River baseflow app</a>. Full credits are in the <a href="https://github.com/matthewross07/VisualOrchestra#credits">README</a>.</p>
+ <p>Skills and code: MIT licence. Matthew Ross, 2026.</p>
+</footer>
+</html>

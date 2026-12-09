@@ -1,0 +1,54 @@
+# The look the first three microworlds share: a lit block floating in the dark.
+name: night
+authority: maker
+from: "the maker's earlier microworlds and films"
+ground: dark
+
+color:
+  bg: "#070b14"
+  ink: "#eaf0fa"
+  ink2: "#bec8da"
+  ink3: "#8c9bb5"
+  drop: "#ccedff"
+
+meanings:
+  water:
+    color: "#3c9af0"
+    means: what water did
+    backup: lines that branch and widen downstream; drops that run
+  made:
+    color: "#f2822c"
+    means: what people did
+    backup: straight or evenly spaced lines; appears only after the story turns
+    turn: true
+
+type:
+  display: '"Avenir Next", Avenir, system-ui, sans-serif'
+  display-weight: 600
+  text: '"Avenir Next", Avenir, system-ui, sans-serif'
+
+finish:
+  land: dusk                   # full colour under a low warm sun, cool sky fill, mist
+  lines: glow                  # lines add light, with a soft halo
+  block: strata                # the cut sides show layered rock and fade into the dark
+  floor: none
+  corners: 99px
+  bar: 10px
+  bar-corners: 5px
+
+diagram: "thin rounded bars and inline SVG, labels in muted text, no frames"
+camera: "never still: slow drifts of 15 to 25 degrees, leaning in toward what the words are about"
+pace: "slow builds of 8 to 14 seconds; the last line held 10"
+
+voice:
+  register: "a calm narrator talking to one curious adult"
+  person: none
+  sample: "Same land. Only the dial moved."
+  avoid: "jargon, exclamation, second-person instructions"
+
+borrowed:
+  - "dark ground and warm low light: the maker's path-traced terrain films"
+  - "blue water with a glow: the WaterNet river film"
+  - "orange saved for the turn: the mining microworld, where it means salt"
+left:
+  - "a title card and logo: the page starts on the land"

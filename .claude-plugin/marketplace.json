@@ -1,0 +1,29 @@
+{
+  "name": "visual-orchestra",
+  "owner": {
+    "name": "Matthew Ross",
+    "url": "https://github.com/matthewross07"
+  },
+  "metadata": {
+    "description": "Skills for explaining science with small interactive worlds, real-place pages and short films, in the look of the source itself.",
+    "version": "0.2.0"
+  },
+  "plugins": [
+    {
+      "name": "visual-orchestra",
+      "description": "The full pipeline: brief, style, storyboard, build, check and deliver a science microworld, plus the film skill.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/visual-orchestra",
+        "./skills/visual-brief",
+        "./skills/visual-style",
+        "./skills/visual-storyboard",
+        "./skills/microworld-build",
+        "./skills/visual-check",
+        "./skills/visual-deliver",
+        "./skills/science-film"
+      ]
+    }
+  ]
+}

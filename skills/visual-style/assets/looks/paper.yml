@@ -1,0 +1,59 @@
+# The look of one paper, read off its own figures.
+# Braswell, Mallard & Ross (2026), "Novel landforms", Earth's Future. See references/reading-a-source.md for how each line was found.
+name: paper
+authority: source              # designer | maker | source | subject: whose taste this is
+from: "Braswell, Mallard & Ross 2026, figures 1 to 4"
+ground: light
+
+color:
+  bg: "#ffffff"                # the journal page
+  ink: "#181818"
+  ink2: "#484848"
+  ink3: "#707070"
+  drop: "#0a1478"              # a drop in flight: darker than the water it joins
+
+meanings:                      # one to four. A colour means one thing for the whole page.
+  water:
+    color: "#1a2ac8"
+    means: channels water made
+    backup: thin lines that branch like a tree and widen downstream
+  made:
+    color: "#d62728"
+    means: channels and ground people made
+    backup: straight, parallel or evenly spaced; never widening
+    turn: true                 # exactly one. Nothing else on the page may be this colour.
+
+type:
+  display: '"Helvetica Neue", Helvetica, Arial, sans-serif'
+  display-weight: 500
+  text: 'Georgia, "Times New Roman", Times, serif'
+
+finish:
+  land: relief                 # a pale shaded-relief model, as in the paper's 3D blocks
+  lines: ink                   # drawn on with a pale casing, as on a printed map
+  block: "#343434"             # charcoal sides
+  floor: shadow                # the block sits on the page and casts a soft shadow
+  corners: 3px
+  bar: 12px
+  bar-corners: 0px
+
+diagram: "ggplot theme_bw: square bars, thin frames, labels beside the marks, no legend box"
+camera: "slow and mostly level, like turning a figure over in your hands"
+pace: "unhurried; each idea held about ten seconds"
+
+voice:
+  register: "the paper's plain-language summary: first person plural, short declaratives, a framework offered, not a verdict"
+  person: we
+  sample: "We call them novel landforms."
+  avoid: "alarm, blame, superlatives"
+
+borrowed:
+  - "red for novel against a neutral for natural: Fig. 4, hypsometry and drainage density"
+  - "grey shaded relief with charcoal block sides and a soft ground shadow: Fig. 3, the 3D site blocks"
+  - "deep blue for the largest channels: Fig. 3, the upslope-area ramp"
+  - "green for the marsh: Fig. 3c and the teal of Fig. 1"
+  - "grey sans-serif titles over a serif body: figure labels against the journal text"
+  - "we suggest, and ending on research opportunities: the abstract and section 5"
+left:
+  - "the full white-green-blue-violet area ramp: four colours for one quantity would break one colour, one meaning"
+  - "per-site frame colours (orange, blue, purple): the page has one world, not three panels"

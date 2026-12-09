@@ -1,0 +1,1 @@
+Restyle the river microworld for our museum's kiosk. Our brand file is at _brand.yml. The kiosk is in a bright atrium and the exhibit designer wants it to feel like the hand-painted plaster relief models in our collection: flat colours, hard shadows, friendly.

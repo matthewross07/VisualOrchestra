@@ -1,0 +1,54 @@
+# A look made to order: "make it feel like an old survey sheet".
+name: survey
+authority: designer
+from: "the designer's instruction, and nineteenth-century topographic survey sheets"
+ground: light
+
+color:
+  bg: "#f3ecdc"
+  ink: "#2e2218"
+  ink2: "#544232"
+  ink3: "#6b5644"
+  drop: "#082c4e"
+
+meanings:
+  water:
+    color: "#165480"
+    means: what water did
+    backup: lines that branch and widen downstream
+  made:
+    color: "#c83c18"
+    means: what people did
+    backup: straight or evenly spaced lines
+    turn: true
+
+type:
+  display: '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif'
+  display-weight: 600
+  text: '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif'
+
+finish:
+  land: relief
+  lines: ink
+  block: "#786048"
+  floor: shadow
+  corners: 2px
+  bar: 8px
+  bar-corners: 0px
+
+diagram: "ruled lines and small capitals; bars as thin as a scale bar"
+camera: "nearly still; a slow turn of the sheet"
+pace: "slow"
+
+voice:
+  register: "a surveyor's field notes: plain, dated, measured, a little dry"
+  person: none
+  sample: "This much land makes a river."
+  avoid: "modern idiom"
+
+borrowed:
+  - "cream paper and sepia ink: printed survey sheets"
+  - "vermilion for the works of people: the convention of red for roads and buildings on survey maps"
+  - "a plaster relief model on a table: museum terrain models"
+left:
+  - "hachures and hand lettering: too much texture behind moving lines"
