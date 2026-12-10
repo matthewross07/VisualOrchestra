@@ -12,6 +12,8 @@ The skills are plain instruction files plus a few small Python helpers that use 
 | Python 3.9+ | the helper scripts | do the checks by hand from each script's docstring |
 | Chrome, Chromium or Edge installed | `shots.py`, frozen frames | use the agent's own browser tool, or the person takes screenshots |
 
+These skills were developed and tested on an Apple Silicon Mac. On Windows or Linux the microworld steps should work but are untested: say so to the person at the start, and if a helper script fails, do its check by hand from its docstring. The sonicray terrain films are Mac-only; do not attempt them elsewhere.
+
 ## Claude Code
 
 ```bash

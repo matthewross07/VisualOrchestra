@@ -62,6 +62,8 @@ Other agents: clone the repository beside your project and tell the agent to rea
 
 The helper scripts need Python 3.9 or newer. Contact sheets and palettes need [Pillow](https://pypi.org/project/pillow/); pulling figures out of a PDF needs [pypdf](https://pypi.org/project/pypdf/); screenshots need Chrome, Chromium, Edge or Brave installed. Nothing calls a model or needs a key.
 
+> **Developed on a Mac.** Everything here was built and tested on an Apple Silicon Mac, with Claude Code and Chrome. The microworld steps and their helper scripts are written to run on Windows and Linux too, but have not been tested there. The real-terrain films need an Apple Silicon Mac (the [sonicray](https://github.com/matthewross07/sonic_ray) renderer runs on Apple's Metal); on other systems, use the microworld or the drawn-film route. If something breaks on your system, please open an issue.
+
 ## Use
 
 ```text
