@@ -1,0 +1,61 @@
+# The look of: Enhanced rock weathering (a one-minute film)
+name: night-field
+authority: maker
+from: "the maker's one-minute concept films (Budyko, fragmentation, watershed ecosystem), measured with palette.py"
+ground: dark
+
+color:
+  bg: "#070b14"
+  ink: "#eaf0fa"
+  ink2: "#bec8da"
+  ink3: "#8c9bb5"
+
+meanings:
+  water:
+    color: "#3c9af0"
+    means: carbon that water is carrying out of the field
+    backup: beads that move, down and then sideways; the lower line in the diagram
+  field:
+    color: "#4fb06a"
+    means: the crop
+    backup: rows of small plants on the top of the block only
+  held:
+    color: "#e0782a"
+    means: carbon the rock released that is still held in the soil
+    backup: beads that sit still; the band between the two lines; appears only at the turn
+    turn: true
+
+type:
+  display: '"Avenir Next", Avenir, system-ui, sans-serif'
+  display-weight: 600
+  text: '"Avenir Next", Avenir, system-ui, sans-serif'
+
+finish:
+  land: dusk
+  lines: glow
+  block: strata
+  floor: none
+  corners: 4px
+  bar: 10px
+  bar-corners: 4px
+
+diagram: "one small line chart with thin grey axes and no numbers on them; labels beside the lines, as in the maker's films"
+camera: "a slow drift of about 15 degrees over the minute; the block slides left once as the words arrive"
+pace: "one new thing per beat; the last line held eight seconds"
+
+voice:
+  register: "a calm narrator; plain short sentences; names a study where a number comes from"
+  person: none
+  sample: "Dissolved is not delivered."
+  avoid: "pitch words (solution, breakthrough), dismissal (hype, scam), and unexplained jargon"
+
+borrowed:
+  - "dark ground #090d16, white ink and mostly-empty frame: palette.py on budyko.jpg, fragmentation.jpg, watershed_ecosystem.jpg (88 to 94% grey or white)"
+  - "a lit block of land with layered sides, subject left and diagram right: watershed_ecosystem.jpg"
+  - "orange kept back until the turn: watershed_ecosystem.jpg, where it arrives with 1963"
+  - "the cut field with brown soil layers, water leaving to the right: Cascade Climate 2025, Figure 1 (p. 6)"
+  - "weathering products drawn as small dots in the soil: Cascade Climate 2025, Figure 1"
+left:
+  - "Cascade's bright green and teal brand colours: they are a brand, and teal would sit too close to the blue"
+  - "chemical formulas in the picture (CaSiO3, HCO3-): the film keeps to plain words; the script names them"
+  - "numbered callouts 1 to 4: the film shows the order by time instead"
