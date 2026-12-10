@@ -16,7 +16,7 @@ An effort to democratize science communication: clear, honest, good-looking expl
 |---|---|---|---|
 | What | one HTML file; an invented land grown by rules in the browser tells a short silent story, then the viewer gets the dial | the same, on a real elevation model packed into the file | a short silent film on real terrain |
 | Size | 35–64 KB | 0.3–1.2 MB | 5–25 MB |
-| Example | [mountaintop mine](demos/mountaintop-mine/), [river](demos/river-begins/), [novel landforms](demos/novel-landforms/), [river daylighting](demos/river-daylighting/) | [Stein Valley](demos/stein-valley/) | [films/](films/) |
+| Example | [mountaintop mine](demos/mountaintop-mine/), [river](demos/river-begins/), [novel landforms](demos/novel-landforms/), [river daylighting](demos/river-daylighting/), [snow after fire](demos/snow-after-fire/), [rare sugars](demos/rare-sugars/) | [Stein Valley](demos/stein-valley/) | [films/](films/) |
 
 Every page opens with a double-click, loads nothing from the network, and shows any second of its story frozen with `?t=47`.
 

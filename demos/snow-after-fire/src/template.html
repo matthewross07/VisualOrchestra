@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en" data-look="snowfield">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snow after fire: why a burned forest loses its snow sooner</title>
+<style>
+/* ---------- THE LOOK. Every colour, typeface and finish lives in this block; the page and the renderer both read it.
+   Printed from work/look.yml by visual-style/scripts/check_look.py --css. Do not touch colours anywhere else. ---------- */
+:root{  /* snowfield: Kampf et al. 2022 (PNAS), figures 1, 3 and 4 */
+ --bg:rgb(231,235,236); --ink:rgb(29,35,40); --ink2:rgb(65,74,81); --ink3:rgb(89,98,106);
+ --track:rgba(89,98,106,.16); --edge:rgba(89,98,106,.4);
+ --snow:rgb(7,98,172);                  /* snow in forest that did not burn */
+ --burn:rgb(193,18,31);                 /* forest that burned, and the snow in it (the turn) */
+ --before:rgb(200,100,58);              /* fires of earlier years */
+ --drop:rgb(10,74,134);
+ --display:"Helvetica Neue", Helvetica, Arial, sans-serif; --display-weight:700; --text:"Helvetica Neue", Helvetica, Arial, sans-serif;
+ --round:2px; --bar-h:10px; --bar-r:0px;
+ --finish:field; --lines:ink; --wall:rgb(74,70,64); --floor:shadow;
+ color-scheme:light}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:400 18px/1.35 var(--text)}
+canvas{position:fixed;left:0;top:0;width:62vw;height:100vh;height:100dvh;touch-action:none;cursor:grab;outline:0;
+ mask:linear-gradient(90deg,#000 92%,transparent) intersect,linear-gradient(0deg,transparent 46px,#000 110px)}
+canvas:active{cursor:grabbing}
+main{position:fixed;right:0;top:0;width:38vw;height:100vh;height:100dvh;padding:4vh 4vw 3vh 0;display:flex;flex-direction:column}
+#words{flex:0 0 27%;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:2.4vh}
+h1{font-family:var(--display);font-weight:var(--display-weight);font-size:clamp(22px,2.25vw,44px);line-height:1.14;letter-spacing:-.015em;text-wrap:balance}
+#words p{font-size:clamp(15px,1.25vw,24px);color:var(--ink2);margin-top:.45em;min-height:2.7em;text-wrap:pretty}
+#words,.box,#sun{transition:opacity .5s}
+html.frozen *{transition:none!important}       /* a frozen frame shows the finished state, not a fade on its way there */
+#stage{flex:1 1 auto;position:relative;min-height:0}
+.box{position:absolute;inset:0;display:flex;flex-direction:column;max-width:500px}
+.off{opacity:0;pointer-events:none}
+/* the panel, after the paper's Fig. 3: a thin frame, a pale grid, months as numbers, bold axis titles */
+svg{width:100%;display:block;overflow:visible;min-height:0;flex:0 1 auto}
+svg text{fill:var(--ink3);font-size:12px;text-anchor:middle;user-select:none;-webkit-user-select:none;font-variant-numeric:tabular-nums}
+svg .ax{fill:var(--ink);font-weight:700;font-size:13px}
+.fr{fill:none;stroke:var(--ink2);stroke-width:1}.gr{stroke:var(--track);stroke-width:1}
+.un{fill:none;stroke:var(--snow);stroke-width:2.2;stroke-dasharray:7 4}.bu{fill:none;stroke:var(--burn);stroke-width:3.4;stroke-linejoin:round}
+.dim{opacity:.22}.td{stroke:var(--ink3);stroke-width:1;stroke-dasharray:2 3}
+.gp{stroke:var(--ink);stroke-width:1.5;fill:none}svg .gx{fill:var(--ink);font-weight:700;font-size:14px;text-anchor:end;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+#cap{font-size:13px;line-height:1.35;color:var(--ink3);margin-top:4px}#cap b{font-weight:700}.cu{color:var(--snow)}.cb{color:var(--burn)}
+#sun{margin-top:1.4vh;font-size:13px;color:var(--ink3)}
+.rw{display:grid;grid-template-columns:52px 1fr 86px;align-items:center;gap:8px;margin-top:3px;color:var(--ink2)}
+.rw b{font-family:var(--display);font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
+.bar{height:var(--bar-h);border-radius:var(--bar-r);background:var(--track);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:var(--bar-r);background:var(--snow)}.bar i.hot{background:var(--burn)}
+#gap{font-family:var(--display);font-weight:700;font-size:clamp(30px,2.9vw,56px);line-height:1.05;font-variant-numeric:tabular-nums;margin-top:1.6vh;color:var(--burn)}
+#gap small{font-family:var(--text);font-size:.33em;font-weight:400;color:var(--ink2);margin-left:.45em}
+#facts{font-size:13px;color:var(--ink3);margin-top:2px;min-height:1.35em}
+label.rw{grid-template-columns:128px 1fr 72px;margin-top:1.1vh;font-size:14px}
+input[type=range]{width:100%;accent-color:var(--burn);touch-action:none;min-height:24px}#date{accent-color:var(--ink2)}
+output{font-variant-numeric:tabular-nums;text-align:right;color:var(--ink)}
+nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:1.6vh}
+nav small{font-size:13px;color:var(--ink3);margin-left:6px}
+button{font:inherit;font-family:var(--display);font-weight:500;font-size:15px;color:var(--ink2);background:none;border:1px solid var(--edge);border-radius:var(--round);padding:8px 16px;min-height:40px;cursor:pointer}
+button:hover,button:focus-visible{color:var(--ink);border-color:var(--ink2);outline:0}
+#pin{position:fixed;left:-11px;top:-11px;width:22px;height:22px;border-radius:50%;border:2.5px solid var(--ink);outline:2px solid var(--bg);opacity:0;pointer-events:none}
+#prog{position:fixed;left:0;bottom:0;height:2px;width:0;background:var(--ink3);opacity:.6}
+#label{position:fixed;left:24px;bottom:14px;width:58vw;font-size:13px;line-height:1.35;color:var(--ink3);pointer-events:none}
+.box>:not(svg){flex-shrink:0}
+@media (max-height:740px) and (min-width:821px){#sun{display:none}#cap{font-size:12px}#gap{margin-top:.6vh}label.rw{margin-top:.4vh}}
+@media (max-width:820px){
+ canvas{width:100vw;height:40vh;height:40dvh;mask:linear-gradient(#000 88%,transparent)}
+ main{width:100vw;top:39vh;top:39dvh;height:61vh;height:61dvh;padding:0 18px 50px}
+ #words{flex:0 0 96px;justify-content:flex-start;padding:0}h1{font-size:20px}#words p{margin-top:.2em;font-size:14px;min-height:0}
+ nav small,#sun{display:none}#cap{font-size:11px;line-height:1.3;margin:0}.box{max-width:none}svg{max-height:36%}#gap{margin-top:2px;font-size:26px}#facts{font-size:12px}
+ label.rw{margin-top:2px;grid-template-columns:118px 1fr 64px;font-size:13px}
+ nav{margin-top:4px;justify-content:center}button{padding:6px 12px;font-size:14px}
+ #label{left:18px;right:18px;width:auto;bottom:7px;font-size:11px;text-align:center}}
+</style>
+<canvas tabindex="-1" aria-label="An invented mountain with forest, a burn and a winter's snow. Drag to turn it, tap a spot to see when its snow goes."></canvas>
+<div id="pin"></div>
+<main>
+ <div id="words" aria-live="polite"><h1></h1><p></p></div>
+ <div id="stage">
+  <div class="box off" id="lab">
+   <svg id="plot" viewBox="0 0 460 212" role="img" aria-label="Snow depth through the winter at one spot on the mountain, burned and unburned">
+    <g id="grid"></g><rect class="fr" x="52" y="10" width="400" height="160"/>
+    <path id="fu" class="un dim"/><path id="fb" class="bu dim"/><path id="lu" class="un"/><path id="lb" class="bu"/>
+    <line id="today" class="td" y1="10" y2="170"/>
+    <path id="gl" class="gp"/><text id="gt" class="gx"></text>
+    <text class="ax" x="252" y="208">Month</text><text class="ax" transform="translate(13,90) rotate(-90)">Snow depth (cm)</text>
+   </svg>
+   <p id="cap">Snow at the ringed spot on this mountain: <b class="cb">burned</b>, and <b class="cu">the same spot unburned</b> (dashed). The page’s own model, not measurements; drawn after Fig. 3 of Kampf et al. 2022.</p>
+   <div id="sun" class="off">Sunlight the snow there takes in today
+    <div class="rw"><span>forest</span><div class="bar"><i id="qu"></i></div><b id="vu"></b></div>
+    <div class="rw"><span>burn</span><div class="bar"><i id="qb" class="hot"></i></div><b id="vb"></b></div></div>
+   <div id="gap"><b></b><small>days sooner this spot is snow-free, burned</small></div>
+   <div id="facts"></div>
+   <label class="rw"><span>Where the fire starts</span><input id="dial" type="range" min="0" max="100" value="80" aria-label="How high on the mountain the fire starts"><output id="alt"></output></label>
+   <label class="rw"><span>Date</span><input id="date" type="range" min="0" max="320" value="160" aria-label="The day of the winter being shown"><output id="when"></output></label>
+  </div>
+ </div>
+ <nav><button id="play">Pause</button><button id="spring">Run the spring</button><button id="fresh">New mountain</button><small></small></nav>
+</main>
+<div id="label">An invented mountain and a simple snow model, made in your browser; heights drawn 1.9×. The dated figures in the smaller lines are measurements, from Kampf et al. 2022.</div>
+<div id="prog"></div>
+<script>
+'use strict';
+const $=q=>document.querySelector(q), {min,max,abs,sin,cos,hypot,floor,round,log10,exp,PI}=Math;
+const clamp=(x,a=0,b=1)=>min(b,max(a,x)), mix=(a,b,t)=>a+(b-a)*t, ss=(a,b,x)=>(x=clamp((x-a)/(b-a)),x*x*(3-2*x));
+const url=new URLSearchParams(location.search), frozen=url.has('t'), still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(frozen)document.documentElement.classList.add('frozen');
+const tok=k=>getComputedStyle(document.documentElement).getPropertyValue('--'+k).trim();             // one token of the look
+const rgb=k=>(tok(k).match(/[\d.]+/g)||[0,0,0]).slice(0,3).map(v=>v/255), v3=k=>`vec3(${rgb(k).map(v=>v.toFixed(4))})`;
+
+/* ---------- 1. THE LAND: noise, then rain. A mountain valley whose every cell drains to one outlet. ---------- */
+const N=384, CELL=50, NN=N*N, KM2=CELL*CELL/1e6;            // 384 x 384 cells, each 50 m across
+const Z0=2300;                                            // metres above sea level at the valley's mouth
+const YS=1.9/(N*CELL/2);                                  // metres to world height, drawn 1.9 x steeper
+const STEPS=70, KDT=.1, LIFT=13.5, REPOSE=.8;             // erosion steps; erodibility x time; uplift per step (m); steepest slope
+const nb=[-1,1,-N,N,-N-1,-N+1,N-1,N+1], dl=[1,1,1,1,2**.5,2**.5,2**.5,2**.5];
+const f32=n=>new Float32Array(n), i32=n=>new Int32Array(n);
+const h=f32(NN), h2=f32(NN), up=f32(NN), soft=f32(NN), D=f32(NN), A=i32(NN), rcv=i32(NN), rlen=f32(NN), ord=i32(NN), heap=i32(NN);
+const tex=f32(NN*4), tex2=f32(NN*4), inside=new Uint8Array(NN), seen=new Uint8Array(NN);
+let seed, rnd, out, n, step, rim, edge, tall, summit, TL, ready=false;     // out = outlet cell, n = cells inside, summit = summit, TL = treeline (m above the outlet)
+
+const hash=(x,y)=>{let k=Math.imul(x,374761393)+Math.imul(y,668265263)^Math.imul(seed,1442695041);k=Math.imul(k^k>>>13,1274126177);return(k^k>>>16)>>>0};
+function noise(x,y){                                       // gradient noise, about -0.7..0.7
+ const i=floor(x),j=floor(y);x-=i;y-=j;
+ const g=(a,b)=>{const t=(hash(i+a,j+b)&63)*PI/32;return cos(t)*(x-a)+sin(t)*(y-b)}, u=x*x*x*(x*(x*6-15)+10), v=y*y*y*(y*(y*6-15)+10);
+ return mix(mix(g(0,0),g(1,0),u),mix(g(0,1),g(1,1),u),v)}
+const fbm=(x,y,o)=>{let s=0,a=1;while(o--){s+=a*noise(x,y);a*=.5;x=x*2.03+7;y=y*2.03-3}return s};
+const mulberry=q=>()=>{q=q+0x6D2B79F5|0;let t=Math.imul(q^q>>>15,1|q);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+
+function birth(s){                                         // a lump of warped noise, with a watershed-shaped edge
+ seed=s;rnd=mulberry(s);
+ const ph=[2,3,5,9].map(k=>[k,rnd()*2*PI,[.1,.075,.04,.018][k>>2?k>>3?3:2:k-2]]);
+ rim=th=>.8*ph.reduce((r,[k,p,a])=>r+a*sin(k*th+p),1);
+ n=0;edge=[];out=-1;cv.fill(0);ready=false;
+ for(let z=0,i=0;z<N;z++)for(let x=0;x<N;x++,i++){
+  const X=(x+.5)/N*2-1,Z=(z+.5)/N*2-1,r=hypot(X,Z),R=rim(Math.atan2(X,Z));
+  D[i]=(R-r)*N/2;inside[i]=D[i]>0;A[i]=0;
+  const wx=fbm(X*1.6+3,Z*1.6,3),wz=fbm(X*1.6,Z*1.6+9,3);
+  const wallUp=ss(38,0,D[i])*ss(.05,.5,hypot(X,Z-R));       // the rim is a divide, except at the outlet
+  h[i]=inside[i]?650+520*fbm(X*1.7+wx*.9,Z*1.7+wz*.9,6)-300*Z+420*wallUp:-500;
+  up[i]=LIFT*max(.25,.4+.75*ss(.8,-.6,Z)+.55*noise(X*2.2+wx,Z*2.2+5)+.35*wallUp);
+  soft[i]=KDT*exp(1.3*noise(X*36+wx*3,Z*36)+1.1*noise(X*11,Z*11));           // some rock is softer
+  if(inside[i]){n++;if(x==N/2)out=i}                       // the outlet: front edge of the valley
+  else if(D[i]>-5)edge.push(i)}
+ edge.sort((a,b)=>D[b]-D[a]);
+ h[out]=0;step=0}
+
+function route(wobble){                                    // priority-flood fill, steepest descent, drainage area
+ seen.fill(0);let m=0,c=0;
+ const push=c=>{let i=m++;const v=h[c];while(i){const p=i-1>>1;if(h[heap[p]]<=v)break;heap[i]=heap[p];i=p}heap[i]=c};
+ const pop=()=>{const r=heap[0],c=heap[--m],v=h[c];let i=0;for(;;){let k=2*i+1;if(k>=m)break;if(k+1<m&&h[heap[k+1]]<h[heap[k]])k++;if(h[heap[k]]>=v)break;heap[i]=heap[k];i=k}heap[i]=c;return r};
+ push(out);seen[out]=1;
+ while(m){const p=pop();ord[c++]=p;A[p]=1;
+  for(let k=0;k<8;k++){const q=p+nb[k];if(inside[q]&&!seen[q]){seen[q]=1;if(h[q]<h[p]+.02)h[q]=h[p]+.02;push(q)}}}
+ for(let i=1;i<c;i++){const p=ord[i];let best=0;
+  for(let k=0;k<8;k++){const q=p+nb[k];if(!inside[q])continue;let s=(h[p]-h[q])/dl[k];
+   if(s>0&&wobble)s*=.6+.8*rnd();if(s>best){best=s;rcv[p]=q;rlen[p]=dl[k]}}}
+ rcv[out]=out;for(let i=c-1;i>0;i--)A[rcv[ord[i]]]+=A[ord[i]];
+ n=c}
+
+function erode(){                                          // uplift, implicit stream power (m=.5, n=1), landslides, creep
+ route(true);
+ for(let i=1;i<n;i++){const p=ord[i],r=rcv[p],F=soft[p]*A[p]**.5/rlen[p];
+  h[p]=min((h[p]+up[p]+F*h[r])/(1+F),h[r]+REPOSE*CELL*rlen[p])}
+ h2.set(h);
+ for(let i=1;i<n;i++){const p=ord[i];let s=0,w=0;for(let k=0;k<4;k++){const q=p+nb[k];if(inside[q]){s+=h2[q];w++}}h[p]=h2[p]+.07*(s/w-h2[p])}
+ h[out]=0;step++}
+const P=p=>[(p%N+.5)/N*2-1,h[p]*YS,(floor(p/N)+.5)/N*2-1];
+const elev=p=>round((Z0+h[p])/10)*10;                       // metres above sea level, to the nearest ten
+
+/* ---------- 2. FOREST, WINTER, FIRE. The forest is laid on the land; one winter of weather is invented;
+   a snow model runs on every cell twice, unburned and burned; a fire spreads by a rule. ---------- */
+const SEASON=320, STEP=5, LAY=SEASON/STEP+1, MAY1=212;     // days from 1 October; a layer of snow is kept every 5 days; 1 May is day 212
+const SMAX=1200;                                          // mm of water: the most snow a stored layer can hold
+const LAT=40.5;                                           // degrees north, for the height of the sun
+const T_VALLEY=8, T_SWING=11, LAPSE=6.5;                  // mean air temperature at the valley mouth (C); half its yearly range; cooling per km of height
+const P_WET=.28, P_MEAN=3.2, P_UP=2.4;                    // chance of a storm on a winter day; its mean size at the mouth (mm); extra per 1,500 m of height
+const T_SNOW=1, T_RAIN=3;                                 // all snow below 1 C, all rain above 3 C
+const CATCH=.30;                                          // share of snowfall a full canopy catches and loses to the air
+const SHADE=.78, SHADE_B=.12;                             // share of sunlight a full canopy keeps off the snow: living, and as burned trunks
+const LW_OPEN=-48, LWC=.85, LWC_B=.20;                    // net longwave on open snow (W/m2); share of that loss a canopy makes up: living, burned
+const A_NEW=.85, A_OLD=.58, A_OLD_B=.40, TAU=9, TAU_B=5;  // albedo of new snow; of old snow under forest; under a burn; days for it to age: forest, burn
+const HEAT=5, COLD=2, WIND_B=1.25;                        // W/m2 per degree from the air above freezing; below; how much windier a burn is
+const SUBL=.30, CC=-30, MELT=86400/334000;                // mm a day lost straight to the air from open snow; cold the pack can store (W/m2 days); mm melted per W/m2 day
+const FIRE=.11;                                           // share of the valley the fire covers
+const SOUTH=[-.82,.57];                                   // which way the midday sun lies on the map (matches the lighting)
+const cv=f32(NN), ny=f32(NN), nS=f32(NN), freeU=f32(NN), freeB=f32(NN), ar=f32(NN), old=f32(NN), key=f32(NN);
+const stack=new Uint8Array(LAY*NN*2);                      // snow water for every cell, every 5 days: unburned, burned
+const wT=f32(SEASON+1), wP=f32(SEASON+1), wS=f32(SEASON+1), wC=f32(SEASON+1), wQ=f32(SEASON+1), wAge=f32(SEASON+1);
+
+function forest(){                                         // how much canopy stands on each cell, 0 to 1
+ tall=0;for(let i=0;i<NN;i++)if(inside[i]&&h[i]>tall){tall=h[i];summit=i}
+ TL=min(1150,.8*tall);
+ for(let z=1;z<N-1;z++)for(let x=1;x<N-1;x++){const i=z*N+x;if(!inside[i])continue;
+  const e=k=>inside[i+k]?h[i+k]:h[i],gx=(e(1)-e(-1))/(2*CELL),gz=(e(N)-e(-N))/(2*CELL),l=hypot(gx,gz,1),X=x/N*2-1,Z=z/N*2-1;
+  ny[i]=1/l;nS[i]=(-gx*SOUTH[0]-gz*SOUTH[1])/l;           // how level it is, and how far it leans toward the sun
+  const tl=TL+90*noise(X*9,Z*9);
+  cv[i]=ss(tl,tl-150,h[i])                                 // thins out toward the treeline
+   *ss(1.25,.9,hypot(gx,gz))                               // none on cliffs
+   *(.72+.28*ss(-.3,.3,fbm(X*7+2,Z*7,3)))                  // stands and openings
+   *(1-.3*max(0,nS[i]))                                    // sparser on slopes that face the sun
+   *ss(3.5,2.7,log10(max(A[i],1)))}}                       // meadows along the big streams
+
+function weather(){                                        // one invented winter: a temperature, a storm or none, and the sun, for each day
+ const r=mulberry(seed*7919+13),p1=r()*6,p2=r()*6;let age=9;
+ for(let d=0;d<=SEASON;d++){const doy=(273+d)%365,s=cos(2*PI*(doy+10)/365),E=(90-LAT-23.44*s)*PI/180,wet=r()<(d<245?P_WET:.14),p=wet?-Math.log(1-r())*P_MEAN:0;
+  wT[d]=T_VALLEY-T_SWING*cos(2*PI*(doy-25)/365)+2.5*sin(d*.21+p1)+1.5*sin(d*.57+p2)-(wet?2.5:0);
+  wP[d]=p;wS[d]=sin(E);wC[d]=cos(E);wQ[d]=(215-125*s)*(wet?.45:.92);     // sunlight on level ground, W/m2 averaged over the day
+  age=p>1.5?0:age+1;wAge[d]=age}}
+
+function sim(i,b,daily,sun){                               // one cell's winter. b = 1 if its forest has burned. Returns its snow-free day
+ const c=cv[i],shade=c*(b?SHADE_B:SHADE),lwc=c*(b?LWC_B:LWC),aold=b?mix(A_OLD,A_OLD_B,c):A_OLD,fade=exp(-1/(b?mix(TAU,TAU_B,c):TAU));
+ const wind=b?mix(1,WIND_B,c):1,pf=(1+P_UP*h[i]/1500)*(1-(b?0:c*CATCH)),sub=SUBL*(1-.7*shade),cool=LAPSE*h[i]/1000,Y=ny[i],Sx=nS[i];
+ let swe=0,alb=A_NEW,cc=0,free=-1;
+ for(let d=0;d<=SEASON;d++){const T=wT[d]-cool,sf=wP[d]*pf*clamp((T_RAIN-T)/(T_RAIN-T_SNOW));
+  if(sf>1)alb=A_NEW;else alb=aold+(alb-aold)*fade;        // new snow is bright; old snow darkens, faster and further under a burn
+  swe+=sf;let sw=0;
+  if(swe>0){sw=wQ[d]*min(2.2,max(.1,Y*wS[d]+Sx*wC[d])/wS[d])*(1-shade)*(1-alb);       // sunlight taken in
+   const Q=sw+LW_OPEN*(1-lwc)+(T>0?HEAT:COLD)*T*wind;                                 // plus longwave, plus the air
+   if(Q<0)cc=max(CC,cc+Q);else if(cc<0){cc+=Q;if(cc>0){swe-=cc*MELT;cc=0}}else swe-=Q*MELT;
+   swe-=sub;if(swe<0)swe=0}
+  if(swe<=0){if(free<0&&d>30)free=d}else if(swe>15)free=-1;                           // snow-free: the first bare day after the last real snow
+  if(daily){daily[d]=swe;sun[d]=sw}else if(d%STEP==0)stack[((d/STEP)*NN+i)*2+b]=min(255,Math.sqrt(swe/SMAX)*255+.5)}
+ return free<0?SEASON:free}
+function winter(){
+ for(let i=0;i<NN;i++){if(!inside[i]){freeU[i]=freeB[i]=0;continue}
+  freeU[i]=sim(i,0);
+  if(cv[i]>.02)freeB[i]=sim(i,1);else{freeB[i]=freeU[i];for(let L=0;L<LAY;L++)stack[(L*NN+i)*2+1]=stack[(L*NN+i)*2]}}}
+
+function burn(f,share,dest){                               // a fire from one spark: faster uphill and through thick forest, until it has covered its share
+ const want=mix(120,TL-140,f),ox=out%N,oz=floor(out/N),tx=summit%N-ox,tz=floor(summit/N)-oz,L=hypot(tx,tz);let best=1e9,ig=out;
+ for(let i=0;i<NN;i++)if(cv[i]>.55){const s=abs(h[i]-want)/25+abs((i%N-ox)*tz-(floor(i/N)-oz)*tx)/L/10;if(s<best){best=s;ig=i}}   // the spark: forest at that height, near the line from the mouth to the summit
+ dest.fill(9);key.fill(1e9);seen.fill(0);let m=0,done=0;const all=share*n|0;
+ const push=c=>{let i=m++;const v=key[c];while(i){const p=i-1>>1;if(key[heap[p]]<=v)break;heap[i]=heap[p];i=p}heap[i]=c};
+ const pop=()=>{const r=heap[0],c=heap[--m],v=key[c];let i=0;for(;;){let k=2*i+1;if(k>=m)break;if(k+1<m&&key[heap[k+1]]<key[heap[k]])k++;if(key[heap[k]]>=v)break;heap[i]=heap[k];i=k}heap[i]=c;return r};
+ key[ig]=0;push(ig);
+ while(m&&done<all&&m<NN-9){const p=pop();if(seen[p])continue;seen[p]=1;dest[p]=done++/all;    // dest: when the fire arrived, 0 to 1; 9 where it never did
+  for(let k=0;k<8;k++){const q=p+nb[k];if(!inside[q]||seen[q])continue;
+   const v=cv[q]<.06?.04:(.25+cv[q])*(h[q]>h[p]?1.5:.8)*(.85+.3*(hash(q%N,floor(q/N))&255)/255),c=key[p]+dl[k]/v;if(c<key[q]){key[q]=c;push(q)}}}
+ for(let pass=0;pass<4;pass++){key.set(dest);                                              // a fire's edge is not cell-sharp: close small gaps, drop stray cells
+  for(let i=N+1;i<NN-N-1;i++){if(!inside[i])continue;let c=0,a=0;for(let k=0;k<8;k++)if(key[i+nb[k]]<1){c++;a+=key[i+nb[k]]}
+   if(key[i]>=1&&c>=5)dest[i]=a/c;else if(key[i]<1&&c<=2)dest[i]=9}}
+ return ig}
+
+let site=-1, spot=-1, stats={gap:0,late:0}, dU=f32(SEASON+1), dB=f32(SEASON+1), qU=f32(SEASON+1), qB=f32(SEASON+1), fU=0, fB=0, ymax=100;
+const DENS=.3, cm=mm=>mm/DENS/10;                           // snow a third as dense as water: mm of water to cm of depth
+function place(){                                          // measure the burn, and choose the spot the panel follows: a typical one
+ const g=[],hs=[];let late=0,cnt=0,sum=0;
+ for(let i=0;i<NN;i++)if(ar[i]<1){cnt++;if(freeU[i]>=MAY1)late++;if(cv[i]>.3){g.push(freeU[i]-freeB[i]);hs.push(h[i]);sum+=freeU[i]-freeB[i]}}
+ const med=a=>a.slice().sort((x,y)=>x-y)[a.length>>1]||0,gm=med(g),hm=med(hs);
+ stats={gap:g.length?sum/g.length:0,late:cnt?late/cnt:0,km2:cnt*KM2};
+ if(spot<0){let best=1e9;for(let i=0;i<NN;i++)if(ar[i]<.7&&cv[i]>.5){const s=abs(freeU[i]-freeB[i]-gm)/3+abs(h[i]-hm)/40+ar[i];if(s<best){best=s;site=i}}}
+ else site=spot;
+ if(site<0)site=summit;
+ fU=sim(site,0,dU,qU);fB=sim(site,1,dB,qB);
+ let m=0;for(let d=0;d<=SEASON;d++)m=max(m,dU[d],dB[d]);ymax=max(50,Math.ceil(cm(m)/50)*50);plotBuild()}
+function survey(){                                         // the land is finished: grow the forest, run the winter, light the fires
+ route(false);forest();weather();winter();
+ const o1=f32(NN),o2=f32(NN);burn(0,.022,o1);burn(.2,.03,o2);
+ for(let i=0;i<NN;i++)old[i]=o1[i]<1?o1[i]:o2[i]<1?2+o2[i]:9;          // two earlier, lower fires, kept as outlines only
+ fireAt=-1;ready=true}
+
+/* ---------- 3. THE PICTURE ---------- */
+const cvs=$('canvas'), gl=cvs.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
+if(!gl)$('h1').textContent='This page needs WebGL 2.';
+const lin=gl.getExtension('OES_texture_float_linear');
+const HEAD=`#version 300 es
+precision highp float;precision highp sampler2D;precision highp sampler2DArray;
+const float N=${N}.,YS=${YS.toExponential(6)};const vec3 SUN=normalize(vec3(-.66,.48,.46)),BG=${v3('bg')},SNOW=${v3('snow')},BURN=${v3('burn')},BEFORE=${v3('before')},INKC=${v3('ink')},WALLC=${v3('wall')};
+float ha(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+float no(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(ha(i),ha(i+vec2(1,0)),f.x),mix(ha(i+vec2(0,1)),ha(i+1.),f.x),f.y);}
+float fb(vec2 p){return no(p)*.5+no(p*2.1+5.)*.27+no(p*4.3+9.)*.15+no(p*8.7)*.08;}
+`;
+function prog(v,f){const p=gl.createProgram();
+ [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]].forEach(([t,s])=>{const o=gl.createShader(t);gl.shaderSource(o,HEAD+s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));gl.attachShader(p,o)});
+ gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))console.error(gl.getProgramInfoLog(p));
+ const u={};for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){const w=gl.getActiveUniform(p,i);u[w.name]=gl.getUniformLocation(p,w.name)}
+ return{p,u}}
+const FULL=`out vec2 uv;void main(){uv=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;gl_Position=vec4(uv*2.-1.,0,1);}`;
+
+const bake=prog(FULL,`in vec2 uv;uniform sampler2D H;out vec4 o; // slope, sun shadow and sky openness, once per landscape
+float y(vec2 q){return texture(H,q).x*YS;}
+void main(){float e=1./N,c=y(uv);
+ vec2 g=vec2(y(uv+vec2(e,0))-y(uv-vec2(e,0)),y(uv+vec2(0,e))-y(uv-vec2(0,e)))*N/4.;
+ vec3 n=normalize(vec3(-g.x,1,-g.y));
+ float sh=1.,j=ha(gl_FragCoord.xy);
+ for(int i=0;i<64;i++){float s=.006+(float(i)+j)*.013;vec3 q=vec3(uv.x,c,uv.y)+vec3(SUN.x*.5,SUN.y,SUN.z*.5)*s;
+  sh=min(sh,clamp(.5+(q.y-y(q.xz))/(s*.10+.002),0.,1.));}
+ float ao=0.;
+ for(int k=0;k<12;k++){float a=(float(k)+j)*.5236,m=0.;vec2 d=vec2(cos(a),sin(a));
+  for(int i=1;i<8;i++){float s=float(i*i)*.0032;m=max(m,(y(uv+d*s*.5)-c)/s);}ao+=1.-m/sqrt(1.+m*m);}
+ o=vec4(n.xz*.5+.5,sh,ao/12.);}`);
+
+const land=prog(`uniform sampler2D H;uniform mat4 M;out vec3 p;out vec2 uv;
+void main(){ivec2 g=ivec2(gl_VertexID%${N},gl_VertexID/${N});uv=(vec2(g)+.5)/N;p=vec3(uv.x*2.-1.,texelFetch(H,g,0).x*YS,uv.y*2.-1.);gl_Position=M*vec4(p,1);}`,
+`in vec3 p;in vec2 uv;layout(location=0)out vec4 o;uniform sampler2D H,B,K;uniform sampler2DArray W;uniform vec3 E,rip;uniform float day,burnt,old,late,age,cover,TL;
+float in1(ivec2 g,int m){vec4 k=texelFetch(K,clamp(g,ivec2(0),ivec2(${N-1})),0);return m==0?float(k.z<burnt):m==1?float(k.w<1.5):float(k.w>1.5&&k.w<3.5);}
+float msk1(int m,vec2 w){vec2 q=w*N-.5;ivec2 i=ivec2(floor(q));q=smoothstep(0.,1.,fract(q));              // is this spot inside the fire (0), or an earlier one (1, 2)?
+ return mix(mix(in1(i,m),in1(i+ivec2(1,0),m),q.x),mix(in1(i+ivec2(0,1),m),in1(i+1,m),q.x),q.y);}
+float msk(int m){vec2 d=vec2(1.3,0)/N;return (2.*msk1(m,uv)+msk1(m,uv+d)+msk1(m,uv-d)+msk1(m,uv+d.yx)+msk1(m,uv-d.yx)+.5*(msk1(m,uv+d+d.yx)+msk1(m,uv-d-d.yx)+msk1(m,uv+d-d.yx)+msk1(m,uv-d+d.yx)))/8.;}   // a fire's edge, rounded over a cell or two
+void main(){vec4 t=texture(H,uv),b=texture(B,uv),k=texture(K,uv);
+ float dist=length(E-p),fine=clamp(1.6-dist*.28,.25,1.);
+ vec3 n=vec3(b.x*2.-1.,0,b.y*2.-1.);n.y=sqrt(max(.05,1.-dot(n.xz,n.xz)));
+ float slope=1.-n.y,f=fb(uv*70.),g=fb(uv*310.+3.),cvv=t.y,fire=burnt>0.?msk(0):0.;
+ vec2 e=vec2(.0012,0);vec2 bump=vec2(fb((uv+e)*230.)-fb((uv-e)*230.),fb((uv+e.yx)*230.)-fb((uv-e.yx)*230.));
+ float L=day/${STEP}.,l0=min(floor(L),${LAY-1}.),l1=min(l0+1.,${LAY-1}.);                              // the snow on this day, from the two stored layers around it
+ vec2 s0=texture(W,vec3(uv,l0)).rg,s1=texture(W,vec3(uv,l1)).rg,sw=mix(s0*s0,s1*s1,fract(L))*${SMAX}.;
+ if(day>=k.x&&s1.x<=0.)sw.x=0.;if(day>=k.y&&s1.y<=0.)sw.y=0.;                                      // gone on its snow-free day, not eased out over five
+ float swe=mix(sw.x,sw.y,fire),cov=smoothstep(3.,24.,swe+(f-.5)*16.)*cover;
+ vec3 ground=mix(vec3(.63,.58,.48),vec3(.54,.51,.42),f),rock=mix(vec3(.57,.55,.53),vec3(.68,.66,.64),g);
+ vec3 a=mix(ground,rock,clamp(smoothstep(.42,.70,slope+f*.16-.05)+smoothstep(TL-60.,TL+260.,t.x)*.6,0.,1.));
+ a=mix(a,vec3(.30,.27,.25),fire*cvv*.75);                                                          // scorched ground
+ vec3 snowc=mix(vec3(.97,.98,1.),vec3(.60,.57,.53),fire*min(1.,cvv*1.4)*(1.-exp(-age/5.))*.75)*(1.-.22*cvv*(1.-fire));   // soot greys old snow; living crowns shade it
+ a=mix(a,snowc,cov);
+ float crown=cvv*mix(.62,smoothstep(.40,.50,g+cvv*.12),fine*fine)*mix(1.,.8,cov);                                                    // crowns, stippled; a burn keeps only its trunks
+ a=mix(a,mix(mix(vec3(.17,.27,.18),vec3(.27,.37,.24),f),vec3(.12,.11,.11),fire),crown*mix(.88,.30,fire));
+ n.xz-=bump*fine*mix(.9,.2,cov)*(1.+crown);n=normalize(n);
+ float sun=max(dot(n,SUN),0.)*b.z;
+ vec3 c=a*mix((.68+.40*sun)*(.80+.20*b.w),(.82+.22*sun)*(.90+.10*b.w),cov*(1.-crown));                                                             // the field finish: even light, the land's own colours
+ c=mix(c,c*vec3(.92,.96,1.03),cov*(1.-sun)*(1.-crown));                                            // snow in shadow goes blue
+ if(late>0.)c=mix(c,SNOW,late*.24*smoothstep(${MAY1-4}.,${MAY1+4}.,k.x));                           // the late snow zone, as a wash
+ if(old>0.){float w1=msk(1),w2=msk(2);c=mix(c,BEFORE,(smoothstep(.5,.95,4.*w1*(1.-w1))+w1*.22)*clamp(old,0.,1.)+(smoothstep(.5,.95,4.*w2*(1.-w2))+w2*.22)*clamp(old-1.,0.,1.));}
+ if(burnt>0.){c=mix(c,BURN,smoothstep(.78,.98,4.*fire*(1.-fire))*.92);                               // the burn's edge
+  if(burnt<1.)c=mix(c,BURN,smoothstep(burnt-.08,burnt,k.z)*step(k.z,burnt)*.85);}                  // and its front while it spreads
+ float d=length(p.xz-rip.xy);c=mix(c,INKC,exp(-pow((d-rip.z*.16)*70.,2.))*max(0.,1.-rip.z)*.6);
+ o=vec4(c,clamp(t.z/max(fwidth(t.z),1e-3)+.5,0.,1.));}`);
+
+const wall=prog(`layout(location=0)in vec3 a;uniform sampler2D H;uniform mat4 M;out vec3 p;
+void main(){float y=texture(H,a.xy*.5+.5).x*YS;p=vec3(a.x,mix(-.20,y,a.z),a.y);gl_Position=M*vec4(p,1);}`,
+`in vec3 p;layout(location=0)out vec4 o;
+void main(){vec3 r=normalize(vec3(p.x,0,p.z));o=vec4(WALLC*(.78+.5*max(dot(r,SUN),0.)),1);}`);
+
+const floor_=prog(`uniform mat4 M;out vec2 q;                 // the table the block sits on, and its soft shadow
+void main(){q=(vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.)*5.;gl_Position=M*vec4(q.x,-.202,q.y,1);}`,
+`in vec2 q;layout(location=0)out vec4 o;
+void main(){float s=max(length(q-vec2(.06,-.05))-.74,0.);
+ o=vec4(BG*(1.-.30*exp(-s*s*30.)-.14*exp(-s*5.)),1);}`);
+
+const show=prog(FULL,`in vec2 uv;uniform sampler2D S;out vec4 o;
+void main(){o=vec4(texture(S,uv).rgb+(ha(gl_FragCoord.xy)-.5)/255.,1);}`);
+
+const mkTex=(filter,kind=gl.TEXTURE_2D)=>{const t=gl.createTexture();gl.bindTexture(kind,t);gl.texParameteri(kind,gl.TEXTURE_MIN_FILTER,filter);gl.texParameteri(kind,gl.TEXTURE_MAG_FILTER,filter);
+ for(const w of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(kind,w,gl.CLAMP_TO_EDGE);return t};
+const FL=lin?gl.LINEAR:gl.NEAREST;
+const texH=mkTex(FL);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,N,N,0,gl.RGBA,gl.FLOAT,null);       // height, canopy, distance to the edge
+const texK=mkTex(FL);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,N,N,0,gl.RGBA,gl.FLOAT,null);       // snow-free day unburned, burned; when the fire arrived; earlier fires
+const texW=mkTex(gl.LINEAR,gl.TEXTURE_2D_ARRAY);gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RG8,N,N,LAY,0,gl.RG,gl.UNSIGNED_BYTE,null);   // the winter
+const BN=N*2, texB=mkTex(gl.LINEAR);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,BN,BN,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+const fbTo=t=>{const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return f};
+const fbB=fbTo(texB), vao0=gl.createVertexArray(), vaoLand=gl.createVertexArray(), vaoWall=gl.createVertexArray();
+const bufI=gl.createBuffer(), bufW=gl.createBuffer(), WALL=900;
+gl.bindVertexArray(vaoLand);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,bufI);
+gl.bindVertexArray(vaoWall);gl.bindBuffer(gl.ARRAY_BUFFER,bufW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);
+gl.bindVertexArray(null);
+let nI=0;
+function outline(){                                        // mesh and cut edge for this watershed's shape
+ const q=[];for(let z=0;z<N-1;z++)for(let x=0;x<N-1;x++){const i=z*N+x;if(max(D[i],D[i+1],D[i+N],D[i+N+1])>0)q.push(i,i+N,i+1,i+1,i+N,i+N+1)}
+ gl.bindVertexArray(vaoLand);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(q),gl.STATIC_DRAW);nI=q.length;gl.bindVertexArray(null);
+ const w=[];for(let k=0;k<=WALL;k++){const t=k/WALL*2*PI,r=rim(t);w.push(sin(t)*r,cos(t)*r,1,sin(t)*r,cos(t)*r,0)}
+ gl.bindBuffer(gl.ARRAY_BUFFER,bufW);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(w),gl.STATIC_DRAW)}
+function upload(){                                         // send the land to the graphics card and light it; and the winter, once there is one
+ for(const p of edge){let s=0,w=0;for(const k of nb)if(D[p+k]>D[p]){s+=h[p+k];w++}h[p]=s/w}
+ for(let i=0,j=0;i<NN;i++){tex[j++]=h[i];tex[j++]=cv[i];tex[j++]=D[i];tex[j++]=0}
+ gl.bindTexture(gl.TEXTURE_2D,texH);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,N,N,gl.RGBA,gl.FLOAT,tex);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,fbB);gl.viewport(0,0,BN,BN);gl.disable(gl.DEPTH_TEST);gl.useProgram(bake.p);gl.bindVertexArray(vao0);gl.drawArrays(gl.TRIANGLES,0,3);
+ if(ready){gl.bindTexture(gl.TEXTURE_2D_ARRAY,texW);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,0,N,N,LAY,gl.RG,gl.UNSIGNED_BYTE,stack)}}
+let fireAt=-1;
+function tend(){                                           // the fire has moved: spread it again, measure it, and tell the graphics card
+ if(!ready||abs(S.fire-fireAt)<.002)return;fireAt=S.fire;ig=burn(S.fire,FIRE,ar);place();
+ for(let i=0,j=0;i<NN;i++){tex2[j++]=freeU[i];tex2[j++]=freeB[i];tex2[j++]=ar[i];tex2[j++]=old[i]}
+ gl.bindTexture(gl.TEXTURE_2D,texK);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,N,N,gl.RGBA,gl.FLOAT,tex2);shownDay=-1}
+
+let W=0,H=0,scale=min(devicePixelRatio||1,1.5),fbo,fbS,texS,bag=[];
+function size(){
+ const r=cvs.getBoundingClientRect(),w=max(2,r.width*scale|0),hh=max(2,r.height*scale|0);if(w==W&&hh==H)return;
+ W=cvs.width=w;H=cvs.height=hh;bag.forEach(f=>f());
+ const rb=(fmt,at)=>{const b=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,b);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,4,fmt,W,H);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,at,gl.RENDERBUFFER,b);return b};
+ fbo=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
+ const bs=[rb(gl.RGBA8,gl.COLOR_ATTACHMENT0),rb(gl.DEPTH_COMPONENT24,gl.DEPTH_ATTACHMENT)];
+ texS=mkTex(gl.LINEAR);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,W,H);fbS=fbTo(texS);
+ bag=[()=>{bs.forEach(b=>gl.deleteRenderbuffer(b));[fbo,fbS].forEach(f=>gl.deleteFramebuffer(f));gl.deleteTexture(texS)}]}
+
+const cam={az:.5,el:.6,d:4.2,x:0,y:0,z:0}, FOV=Math.tan(13*PI/180);
+let eye,fw,rt,uv3,M;
+function aim(){
+ const ce=cos(cam.el),dd=cam.d*max(1.07,1.06*H/W);
+ fw=[-sin(cam.az)*ce,-sin(cam.el),-cos(cam.az)*ce];eye=[cam.x-fw[0]*dd+sin(cam.az)*.07,cam.y-fw[1]*dd-.07,cam.z-fw[2]*dd+cos(cam.az)*.07];
+ rt=[cos(cam.az),0,-sin(cam.az)];uv3=[rt[1]*fw[2]-rt[2]*fw[1],rt[2]*fw[0]-rt[0]*fw[2],rt[0]*fw[1]-rt[1]*fw[0]];
+ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],f=1/FOV,a=W/H,nr=.1,fr=14,A=(fr+nr)/(nr-fr),B=2*fr*nr/(nr-fr),e=[-dot(rt,eye),-dot(uv3,eye),-dot(fw,eye)];
+ M=[0,1,2].flatMap(i=>[rt[i]*f/a,uv3[i]*f,-fw[i]*A,fw[i]]);M.push(e[0]*f/a,e[1]*f,-e[2]*A+B,e[2])}
+function pick(x,y){                                        // where on the land is the finger?
+ const r=cvs.getBoundingClientRect(),u=((x-r.left)/r.width*2-1)*FOV*W/H,v=(1-(y-r.top)/r.height*2)*FOV;
+ const d=[0,1,2].map(i=>fw[i]+rt[i]*u+uv3[i]*v);
+ for(let s=.3;s<9;s+=.004){const X=floor((eye[0]+d[0]*s+1)*N/2),Z=floor((eye[2]+d[2]*s+1)*N/2),i=Z*N+X;
+  if(X>=0&&Z>=0&&X<N&&Z<N&&inside[i]&&eye[1]+d[1]*s<=h[i]*YS)return i}
+ return-1}
+
+const S={day:160,                                         // the day of the snow year, counted from 1 October
+         fire:.8,                                         // how high on the mountain the fire starts, 0 to 1
+         burnt:0,                                         // how much of the fire's ground has burned so far
+         old:0,                                           // how many outlines of earlier fires show, 0 to 2
+         late:0,                                          // how strongly the late snow zone is washed in
+         ring:0,                                          // whether the panel's spot is ringed
+         rip:[9,9,9]};                                    // where the viewer last tapped (x, z), and how long ago
+function draw(){
+ size();aim();
+ gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,W,H);gl.depthMask(true);
+ gl.clearBufferfv(gl.COLOR,0,[...rgb('bg'),1]);gl.clearBufferfv(gl.DEPTH,0,[1]);
+ gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
+ gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D_ARRAY,texW);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,texK);
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texB);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texH);
+ gl.useProgram(floor_.p);gl.uniformMatrix4fv(floor_.u.M,false,M);gl.bindVertexArray(vao0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+ gl.useProgram(wall.p);gl.uniformMatrix4fv(wall.u.M,false,M);gl.bindVertexArray(vaoWall);gl.drawArrays(gl.TRIANGLE_STRIP,0,WALL*2+2);
+ const u=land.u,dy=clamp(S.day,0,SEASON);gl.useProgram(land.p);gl.uniformMatrix4fv(u.M,false,M);gl.uniform1i(u.B,1);gl.uniform1i(u.K,2);gl.uniform1i(u.W,3);
+ gl.uniform3fv(u.E,eye);gl.uniform3fv(u.rip,S.rip);
+ gl.uniform1f(u.day,dy);gl.uniform1f(u.burnt,ready?S.burnt:0);gl.uniform1f(u.old,ready?S.old:0);gl.uniform1f(u.late,ready?S.late:0);gl.uniform1f(u.age,wAge[floor(dy)]);gl.uniform1f(u.cover,ready?1:0);gl.uniform1f(u.TL,TL||1150);
+ gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.bindVertexArray(vaoLand);gl.drawElements(gl.TRIANGLES,nI,gl.UNSIGNED_INT,0);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+ gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fbo);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,fbS);gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.NEAREST);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);gl.useProgram(show.p);gl.bindTexture(gl.TEXTURE_2D,texS);gl.bindVertexArray(vao0);gl.drawArrays(gl.TRIANGLES,0,3);
+ const pin=$('#pin');if(ready&&site>=0&&S.ring>0){const q=P(site),w=M[3]*q[0]+M[7]*q[1]+M[11]*q[2]+M[15],r=cvs.getBoundingClientRect();        // the ring over the panel's spot
+  pin.style.opacity=w>0?S.ring:0;pin.style.transform=`translate(${((M[0]*q[0]+M[4]*q[1]+M[8]*q[2]+M[12])/w*.5+.5)*r.width}px,${(.5-(M[1]*q[0]+M[5]*q[1]+M[9]*q[2]+M[13])/w*.5)*r.height}px)`}else pin.style.opacity=0}
+
+/* ---------- 4. THE STORY: everything is a function of t ---------- */
+const END=78, hold=()=>round(mix(fB,fU,.6));                // the day the story stops on: the spot bare, the forest beside it still white
+const beats=[                                              // [until, line, smaller line]
+ [7,'Mountains keep winter’s water as snow.','An invented mountain, in March.'],
+ [16,'The higher the forest, the longer it lasts.','Where it lasts past 1 May is called the late snow zone.'],
+ [24,'Fire is moving up the mountains.','Since 1984 it has grown in the late snow zone of 70% of western ecoregions.'],
+ [33,'In 2020 it reached the high forest.','In the Southern Rockies, more late-zone land burned that year than from 1984 to 2019 together.'],
+ [42,'Snow still falls on the burn.','With no branches to catch it, more reaches the ground.'],
+ [51,'But the shade is gone, and the snow is darker.','Soot falls on it, and dark snow takes in more sunlight.'],
+ [61,'So the burn melts out first.',()=>`At the ringed spot on this mountain, ${round(fU-fB)} days sooner than if it had not burned.`],
+ [68,'At one Colorado fire: 18 to 24 days sooner.','Cameron Peak, the first winter after. Other western fires: 4 to 28 days.'],
+ [END,'Fire has moved into the snow, and the snow leaves sooner.','How much water that costs, and where, is still being measured.'],
+ [1e9,'Your turn.','Move the fire. Run the spring. Tap the mountain.']];
+const shots=[ // t, azimuth, elevation, distance, how far to lean toward the ringed spot
+ [0,.02,.56,4.5,0],[7,.14,.62,4.3,0],[16,.28,.76,4.2,0],[24,.36,.80,4.1,.2],[29,.44,.72,2.9,.75],[33,.50,.68,3.0,.7],[42,.56,.56,2.0,1],[51,.62,.54,2.0,1],[61,.66,.64,2.8,.7],[68,.58,.78,4.2,0],[END,.44,.74,4.3,0]];
+function story(t){
+ const s=beats.find(b=>t<b[0]);say(s[1],s[2]);
+ S.day=t<7?mix(158,166,t/7):t<16?mix(166,268,ss(7.6,15.6,t)):t<24?mix(268,320,ss(16,19,t)):t<33?320:t<42?mix(0,166,ss(33.6,41.6,t)):t<51?mix(166,198,ss(42,51,t)):mix(198,hold(),ss(51.5,60.5,t))+max(0,t-61)*.1;
+ S.fire=.8;S.burnt=ss(25,32,t);S.old=ss(17,18,t)+ss(19.5,20.5,t)-2*ss(33,35,t);S.late=ss(8.5,10,t)-ss(14,15.6,t);S.ring=ss(34,35,t);
+ panel(t>=35.5&&t<68);$('#sun').classList.toggle('off',t<43.5);
+ let i=0;while(i<shots.length-2&&t>shots[i+1][0])i++;
+ if(still)return;
+ const a=shots[i],b=shots[i+1],k=ss(a[0],b[0],t),[az,el,d,l]=[1,2,3,4].map(j=>mix(a[j],b[j],k)),c=ready&&site>=0?P(site):[0,0,0];
+ Object.assign(cam,{az,el,d,x:c[0]*l*.85,y:.05+c[1]*l,z:c[2]*l*.85})}
+
+/* ---------- 5. WORDS, PANEL, HANDS ---------- */
+let mode='story', t=0, playing=true, goal=.8, spring=false, shown='', pan=null, shownDay=-1;
+const MON=[['Oct',31],['Nov',30],['Dec',31],['Jan',31],['Feb',28],['Mar',31],['Apr',30],['May',31],['Jun',30],['Jul',31],['Aug',31]];
+const date=d=>{d=round(d);for(const[m,l]of MON){if(d<l)return d+1+' '+m;d-=l}return'16 Aug'};
+function say(a,b){if(typeof b=='function')b=ready?b():'';const k=a+'|'+b;if(k==shown)return;const first=!shown;shown=k;const w=$('#words');
+ const put=()=>{if(shown==k){$('h1').textContent=a;$('#words p').textContent=b;w.style.opacity=1}};
+ if(frozen||first||mode!='story')put();else{w.style.opacity=0;setTimeout(put,380)}}
+function panel(on){if(on!==pan){pan=on;$('#lab').classList.toggle('off',!on)}}
+
+const PX=[52,452], PY=[170,10], xd=d=>mix(PX[0],PX[1],d/SEASON), yv=mm=>mix(PY[0],PY[1],cm(mm)/ymax);
+const path=(a,to=SEASON)=>{let s='';const e=floor(to);for(let d=0;d<=e;d++)s+=(d?'L':'M')+xd(d).toFixed(1)+','+yv(a[d]).toFixed(1);
+ if(to>e&&e<SEASON)s+='L'+xd(to).toFixed(1)+','+yv(mix(a[e],a[e+1],to-e)).toFixed(1);return s};
+function plotBuild(){                                      // the frame: months as numbers, a pale grid, and the whole winter faintly, as it will turn out
+ let g='',d=0;MON.forEach(([m,l],i)=>{g+=`<line class="gr" x1="${xd(d)}" x2="${xd(d)}" y1="10" y2="170"/><text x="${xd(d+l/2)}" y="186">${String((i+9)%12+1).padStart(2,'0')}</text>`;d+=l});
+ for(let v=0;v<=ymax;v+=ymax>150?100:50)g+=`<line class="gr" x1="52" x2="452" y1="${yv(v*DENS*10)}" y2="${yv(v*DENS*10)}"/><text x="38" y="${yv(v*DENS*10)+4}">${v}</text>`;
+ $('#grid').innerHTML=g;$('#fu').setAttribute('d',path(dU));$('#fb').setAttribute('d',path(dB));shownDay=-1}
+function dial(){                                           // the panel and the readouts follow the state
+ if(!ready)return;const day=clamp(S.day,0,SEASON);
+ if(day==shownDay)return;shownDay=day;const e=floor(day),burned=ar[site]<1||mode=='story';
+ $('#lu').setAttribute('d',path(dU,day));$('#lb').setAttribute('d',burned?path(dB,day):'');$('#fb').style.display=burned?'':'none';
+ $('#today').setAttribute('x1',xd(day));$('#today').setAttribute('x2',xd(day));
+ const gapOn=day>=fB&&fU>fB+1;                               // once the burned spot is bare, count the days to the unburned one
+ $('#gl').setAttribute('d',gapOn?`M${xd(fB)},146v-10v5H${xd(fU)}v-5v10`:'');$('#gt').textContent=gapOn?round(fU-fB)+' days':'';$('#gt').setAttribute('x',xd(fB)-8);$('#gt').setAttribute('y',146);
+ const a=qU[e],b=qB[e];$('#qu').style.width=min(100,a/1.2)+'%';$('#qb').style.width=min(100,b/1.2)+'%';$('#vu').textContent=dU[e]>0?round(a)+' W/m²':'no snow';$('#vb').textContent=dB[e]>0?round(b)+' W/m²':'no snow';
+ $('#gap b').textContent=round(fU-fB);
+ $('#facts').textContent=`Across this burn: ${stats.gap.toFixed(0)} days on average. ${round(stats.late*100)}% of it is in this mountain’s late snow zone.`;
+ $('#alt').textContent=elev(ig).toLocaleString('en-US')+' m';$('#when').textContent=date(day);
+ if(mode=='story'){$('#dial').value=S.fire*100;$('#date').value=day}
+ $('#dial').setAttribute('aria-valuetext',`The fire starts at ${elev(ig)} metres. The burn is snow-free ${stats.gap.toFixed(0)} days sooner on average.`);$('#date').setAttribute('aria-valuetext',date(day))}
+let ig=0;
+function tell(){if(mode!='explore'||spot<0||!ready)return; // one sentence about the tapped spot
+ const c=spot,face=nS[c]>.12?'facing south':nS[c]<-.12?'facing north':'nearly level',m=elev(c).toLocaleString('en-US'),g=round(freeU[c]-freeB[c]);
+ if(cv[c]<.1)say(`Open ground at ${m} m.`,`No trees to burn here. Its snow goes on ${date(freeU[c])}, fire or no fire.`);
+ else if(ar[c]<1)say(`In the burn, at ${m} m, ${face}.`,`Its snow goes on ${date(freeB[c])}. Unburned, it would have lasted to ${date(freeU[c])}: ${g} days more.`);
+ else say(`Unburned forest at ${m} m, ${face}.`,`Its snow lasts to ${date(freeU[c])}. If it burned, it would go on ${date(freeB[c])}: ${g} days sooner.`)}
+const YOURS=['Your turn.','Move the fire. Run the spring. Tap the mountain.'];
+function explore(){if(mode=='explore')return;mode='explore';playing=false;goal=S.fire;S.burnt=1;S.old=0;S.late=0;S.ring=1;if(t<35)S.day=205;panel(true);$('#sun').classList.remove('off');shownDay=-1;say(...YOURS);btn()}
+function btn(){$('#play').textContent=playing?'Pause':t>0&&t<END?'Play':'Play the story'}
+$('#play').onclick=()=>{if(!playing){spot=-1;spring=false;S.rip=[9,9,9];if(t>=END||!t)t=0;mode='story';fireAt=-1}playing=!playing;btn()};
+$('#fresh').onclick=()=>{spot=-1;spring=false;begin(1+floor(Math.random()*99999));if(mode=='explore'){shown='';say(...YOURS)}};
+$('#spring').onclick=()=>{explore();S.day=150;spring=true};
+$('#dial').oninput=e=>{explore();spot=-1;goal=e.target.value/100;shown='';say(...YOURS)};
+$('#date').oninput=e=>{explore();spring=false;S.day=+e.target.value};
+addEventListener('keydown',e=>{if(e.key==' '&&e.target.tagName!='BUTTON'){e.preventDefault();$('#play').click()}});
+
+const touches=new Map();let moved=0,pinch=0,vaz=0;
+cvs.onpointerdown=e=>{touches.set(e.pointerId,[e.clientX,e.clientY]);cvs.setPointerCapture(e.pointerId);if(touches.size==1)moved=0;pinch=0;vaz=0};
+cvs.onpointermove=e=>{const p=touches.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];touches.set(e.pointerId,[e.clientX,e.clientY]);moved+=abs(dx)+abs(dy);
+ if(moved<6)return;explore();
+ if(touches.size==2){const[a,b]=[...touches.values()],w=hypot(a[0]-b[0],a[1]-b[1]);if(pinch)cam.d=clamp(cam.d*pinch/w,1,6);pinch=w}
+ else{vaz=-dx*.006;cam.az+=vaz;cam.el=clamp(cam.el+dy*.005,.15,1.5)}};
+cvs.onpointerup=cvs.onpointercancel=e=>{touches.delete(e.pointerId);if(e.type=='pointerup'&&moved<6&&ready&&fw){const c=pick(e.clientX,e.clientY);if(c>=0)release(c)}};
+function release(c){explore();spot=c;const p=P(c);S.rip=[p[0],p[2],0];place();shownDay=-1;tell()}
+cvs.addEventListener('wheel',e=>{e.preventDefault();explore();cam.d=clamp(cam.d*exp(e.deltaY*.0012),1,6)},{passive:false});
+
+/* ---------- 6. TIME ---------- */
+function begin(s){birth(s);$('nav small').textContent=`${(n*KM2).toFixed(0)} km² of land in ${CELL} m squares`;outline();route(false);upload()}
+function grown(){survey();upload();fireAt=-1;tend();
+ $('nav small').textContent=`${(n*KM2).toFixed(0)} km² in ${CELL} m squares, ${elev(out).toLocaleString('en-US')} to ${elev(summit).toLocaleString('en-US')} m`}
+let last=0,slow=0,frames=0,ms=0;const stat=window.stat={S,get ready(){return ready},get stats(){return stats},get tall(){return tall},get site(){return[site,fU,fB,ymax]}};
+function act(dt){                                          // one moment
+ if(mode=='story'){if(playing&&ready)t+=dt;story(t);if(t>=END&&!frozen){t=END;explore()}}
+ else{S.fire=abs(goal-S.fire)<.004||still?goal:S.fire+(goal-S.fire)*(1-exp(-dt*10));
+  if(spring){S.day+=dt*13;$('#date').value=S.day;if(S.day>=285){S.day=285;spring=false}}
+  if(!touches.size&&abs(vaz)>1e-4&&!still){cam.az+=vaz;vaz*=exp(-dt*5)}}
+ S.rip[2]+=dt*.9}
+function frame(now){
+ requestAnimationFrame(frame);const dt=clamp((now-last)/1e3,.001,.05);
+ if(!ready){if(step<STEPS){erode();upload()}else grown()}
+ else if(last&&!document.hidden){ms+=now-last;if(++frames==60){stat.frame=ms/60;if(ms/60>21&&scale>.6&&++slow>1){scale*=.85;slow=0}frames=ms=0}}  // slow machine: draw fewer pixels
+ last=now;act(dt);tend();dial();$('#prog').style.width=mode=='story'?t/END*100+'%':0;draw()}
+
+begin(+url.get('seed')||7);
+if(frozen){
+ t=+url.get('t');playing=false;while(step<STEPS)erode();grown();
+ if(t>END){t=END;story(t);explore();if(url.has('fire'))goal=S.fire=+url.get('fire');if(url.has('day'))S.day=+url.get('day')}
+ else story(t);
+ tend();if(mode=='story'){btn();story(t)}
+ const again=()=>{tend();dial();draw();requestAnimationFrame(again)};again();$('#prog').style.width=t/END*100+'%'
+}else{
+ if(still){while(step<STEPS)erode();grown();cam.el=.8;cam.az=.4;explore()}
+ requestAnimationFrame(frame)}
+</script>
+</html>

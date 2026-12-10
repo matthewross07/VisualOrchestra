@@ -1,0 +1,67 @@
+name: snowfield
+authority: source
+from: "Kampf et al. 2022 (PNAS), figures 1, 3 and 4"
+ground: light
+
+color:
+  bg: "#e7ebec"
+  ink: "#1d2328"
+  ink2: "#414a51"
+  ink3: "#59626a"
+  drop: "#0a4a86"
+
+meanings:
+  snow:
+    color: "#0762ac"
+    means: snow in forest that did not burn
+    backup: a dashed line in the panel; on the mountain, the wash over the late snow zone
+  burn:
+    color: "#c1121f"
+    means: forest that burned, and the snow in it
+    backup: a thick solid line in the panel; bare black trunks on the mountain
+    turn: true
+  before:
+    color: "#c8643a"
+    means: fires of earlier years
+    backup: an outline with a faint wash inside it, low on the mountain; gone before the winter begins
+
+type:
+  display: '"Helvetica Neue", Helvetica, Arial, sans-serif'
+  display-weight: 700
+  text: '"Helvetica Neue", Helvetica, Arial, sans-serif'
+
+finish:
+  land: field     # new for this page: a shaded model in the land's own quiet colours (tan ground, green forest, char), so that white is free to mean snow
+  lines: ink
+  block: "#4a4640"
+  floor: shadow
+  corners: 2px
+  bar: 10px
+  bar-corners: 0px
+
+diagram: "ggplot theme_bw as in Fig. 3: a white panel in a thin dark frame, pale grey grid, months as 02 to 06 along the bottom, a bold axis title; the unburned forest a dashed line, the burned forest a thick solid one"
+camera: "slow and mostly level; one climb up the mountain to the burn, one look down at the snow between the trunks"
+pace: "about 75 seconds; each line held six to nine seconds"
+
+voice:
+  register: "the paper's significance statement: first person plural where it speaks, short declaratives, 'can' and 'likely' where the paper hedges"
+  person: we
+  sample: "This loss of snow can reduce both ecosystem water availability and streamflow."
+  avoid: "alarm, 'devastating', certainty beyond one fire and one winter, a closing slogan"
+
+borrowed:
+  - "the pale grey ground under the maps, so that white can mean snow: Fig. 1 A and B"
+  - "dark red for the 2020 fires against a pale orange for 1984 to 2019: Fig. 1 B legend (the orange measured #f6c5b0 and is darkened here so an outline can be seen on the grey ground)"
+  - "one strong blue for the late-melt snow: Fig. 3 A to C (measured #0762ac)"
+  - "red for burned sites against black for unburned ones: Fig. 4"
+  - "burned as a thick solid line, unburned as a dashed line inside a shaded range: Fig. 3 B"
+  - "months written 02 to 06 on the time axis, bold sans axis titles, thin panel frame and grey grid: Fig. 3"
+  - "the snow-zone order, from pale ground through green and blue as snow lasts longer: Fig. 1 A, kept only as the tint of the land from valley to summit"
+  - "the we-voice and its hedges ('can', 'likely', 'estimated'), and ending on what has to be measured next: abstract, significance statement, last paragraph of the Discussion"
+  - "white kept for snow alone, on a ground that is never white: Fig. 1 A, where the pale land is what the snow colours are read against"
+left:
+  - "the five-colour snow-zone ramp (yellow, mint, cyan, blue, purple): five colours for one quantity; height on the mountain carries it instead"
+  - "cyan for the middle-late zone: the page follows one burn, so one blue for unburned snow is enough"
+  - "the red-orange-yellow-blue trend maps of Fig. 2: red there means 'rising', which would collide with red for 'burned'"
+  - "box plots (Fig. 3 C, D): the spread across survey points goes in the notes; the panel shows one line per forest"
+  - "filled for burned, white for unburned in the same hue (Fig. 3 C): too quiet for the turn; red carries burned, as in Fig. 4"

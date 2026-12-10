@@ -1,0 +1,69 @@
+# The look of: Rare sugars in soil
+# Read off the figures and the prose of the thesis itself (rung 3: no direction from a designer,
+# no earlier visuals by the thesis's author to hand).
+# Checked with: python3 skills/visual-style/scripts/check_look.py look.yml --css
+
+name: thesis
+authority: source              # designer | maker | source | subject: whose taste this is
+from: "Lemas 2024, M.S. thesis, Colorado State University: Figures 1.1, 2.1, 2.2, 2.3, 2.6 and the abstract"
+ground: light
+
+color:
+  bg: "#ffffff"                # the thesis page
+  ink: "#141414"               # the black of its structure drawings and box plots
+  ink2: "#444444"
+  ink3: "#6a6a6a"              # derived: the thesis has no small-print grey; this is its plot-frame grey, darkened until it reads
+  drop: "#141414"              # not used: nothing is in flight but the meanings
+
+meanings:                      # one to four. A colour means one thing for the whole page.
+  rare:
+    color: "#2a52c9"
+    means: a rare sugar, one of the twenty hexoses nature seldom makes
+    backup: drawn hollow, where the common sugars are filled grey; and named beside the mark
+  breath:
+    color: "#d6185f"
+    means: carbon the soil breathed out, which is to say a sugar that was eaten
+    backup: small solid dots that rise and leave through the top of the frame; nothing else moves upward
+    turn: true                 # exactly one. Nothing else on the page may be this colour.
+
+type:
+  display: '"Times New Roman", Times, "Liberation Serif", serif'
+  display-weight: 700
+  text: '"Times New Roman", Times, "Liberation Serif", serif'
+  label: 'Arial, Helvetica, "Liberation Sans", sans-serif'   # atom labels only (HO, OH), as in the thesis's structure drawings. An extra token, --label, added to the look block by hand.
+
+finish:
+  land: skeletal               # a finish written for this page: thin black line drawings on white, no shading and no fill, as a structure figure is drawn
+  lines: ink
+  block: "#bcbcbc"             # the mid-grey frame the thesis puts round every plot; used for the frame round the soil
+  floor: none
+  corners: 0px
+  bar: 9px
+  bar-corners: 0px
+
+diagram: "the thesis's plot idiom: a square mid-grey frame, serif labels beside the marks, black marks with the ones that matter picked out in pink, no legend box and no gridlines"
+camera: "still. One slow push in to a single molecule, one pull back to the soil"
+pace: "unhurried: an idea every eight seconds or so, under two minutes in all"
+
+voice:
+  register: "a careful report in the thesis's own terms (D-form, L-sugars, rare sugars), short declaratives, the hedges kept: 'to the best of our knowledge', 'likely not', 'may'. It closes on what is still to find out, as the thesis does"
+  person: "they: the page reports what the thesis did and does not speak as its author"
+  sample: "A rare sugar was in every soil they sampled."
+  avoid: "we, breakthrough, proof, never, a verdict firmer than the thesis's own 'likely not feasible', jokes"
+
+borrowed:
+  - "white page, black line, no fill or shading: the structure drawings of Figure 2.1"
+  - "sugars drawn as skeletal rings with OH and HO in a plain sans serif, names beneath in Times: Figure 2.1"
+  - "pink for the marks that were measured, against black for the rest: Figure 2.2 ('the peaks we used for quantitation are highlighted in pink'), and the magenta trace of the soil extract in Figure 2.6"
+  - "blue for the uncommon form: the L-fructose trace in Figure 2.6, the blue frame of Figure 2.1, the blue of Figure 2.4"
+  - "a square mid-grey frame round every plot, labels in bold Times: Figures 1.1, 2.2 and 2.3"
+  - "a star for the rare sugar of interest, and a ring round the common ones: the stars and circles of Figure 2.1"
+  - "the terms D-form, L-sugars and rare sugars, and the hedges 'to the best of our knowledge' and 'likely not': abstract, p. 3 and p. 38"
+  - "ending on what is still unknown: 'further research is needed' in the abstract, and the two open explanations on p. 36"
+left:
+  - "the rainbow of Figure 1.1, one colour per soil sample: dozens of colours for one quantity; the page has one soil"
+  - "the five-colour legend of Figure 2.4 (green, blue, purple, red, yellow, one per sugar): five colours would be five meanings; the sugars are named beside their marks instead"
+  - "the green frame for ketohexoses in Figure 2.1: the page draws only aldohexoses, so the distinction has nothing to mark"
+  - "the wedge and hashed bonds of Figure 2.1: correct, but a newcomer cannot read them. The same ups and downs are drawn as a side view (a Haworth projection), where up is up"
+  - "the log-axis box plots of Figure 2.3 and the legend box of Figure 2.4: more than a viewer can read in three seconds"
+  - "first person plural: the thesis says 'we' and 'I', but the page is not by its author"
