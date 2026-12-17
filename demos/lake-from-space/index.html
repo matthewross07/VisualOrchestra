@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en" data-look="lakemap">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A lake, read from space: how lakeSR works</title>
+<style>
+/* ---------- THE LOOK. Every colour and typeface lives in this block; the page and the renderer both read it. ---------- */
+:root{  /* lakemap: the AquaMatch lakeSR / siteSR bookdown, its site-grouping maps and path-overlap diagram */
+ --bg:rgb(245,243,236); --ink:rgb(29,42,53); --ink2:rgb(66,80,92); --ink3:rgb(93,106,117);
+ --track:rgba(93,106,117,.16); --edge:rgba(93,106,117,.4);
+ --lake:rgb(46,90,130);                 /* water, and its shoreline on the map */
+ --read:rgb(192,79,21);                 /* what lakeSR reads and keeps, on one common scale (the turn) */
+ --own:rgb(91,42,134);                  /* a reading still on its own satellite's scale */
+ --drop:rgb(205,224,239);               /* the fill of a lake */
+ --panel:rgb(255,255,255);              /* inside a plot, and cloud */
+ --land:rgb(236,231,216); --wood:rgb(203,211,186); --crag:rgb(214,205,190);  /* quiet ground */
+ --display:Aptos, "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif; --display-weight:700; --text:Aptos, "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+ --round:4px; --bar-h:12px; --bar-r:0px;
+ --finish:relief; --lines:ink; --wall:rgb(185,178,162); --floor:shadow;
+ color-scheme:light}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:400 17px/1.38 var(--text)}
+#land,#over{position:fixed;left:0;top:0;width:64vw;height:100vh;height:100dvh}
+#land{touch-action:none;cursor:grab;outline:0}#land:active{cursor:grabbing}#over{pointer-events:none}
+main{position:fixed;right:0;top:0;width:36vw;height:100vh;height:100dvh;padding:5vh 2.6vw 18px 2.2vw;display:flex;flex-direction:column}
+#words{flex:0 0 auto;min-height:23vh;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:2.2vh;transition:opacity .4s}
+h1{font-family:var(--display);font-weight:var(--display-weight);font-size:clamp(22px,2.15vw,42px);line-height:1.15;letter-spacing:-.012em;text-wrap:balance}
+#words p{font-size:clamp(15px,1.2vw,23px);color:var(--ink2);margin-top:.5em;text-wrap:pretty}
+#stage{flex:1 1 0;position:relative;min-height:0}
+#fig{position:absolute;inset:0;width:100%;height:100%}
+html.frozen *{transition:none!important}
+#hands{flex:0 0 auto;display:none;gap:8px 14px;flex-wrap:wrap;margin-top:8px}
+.explore #hands{display:flex}
+#hands div{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+#hands span{font-size:13px;color:var(--ink3);margin-right:3px;min-width:38px}
+button{font:inherit;font-size:14px;color:var(--ink2);background:none;border:1px solid var(--edge);border-radius:var(--round);padding:6px 13px;min-height:36px;cursor:pointer}
+button:hover,button:focus-visible{color:var(--ink);border-color:var(--ink2);outline:0}
+button[aria-pressed=true]{color:var(--bg);background:var(--ink2);border-color:var(--ink2)}
+#hands button{padding:4px 9px;min-height:30px;font-size:13px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#play{min-width:74px}
+#chap{display:flex;flex-wrap:wrap;gap:2px 4px;margin-top:8px}
+#chap button{border:0;border-bottom:2px solid transparent;border-radius:0;padding:3px 4px;min-height:28px;font-size:13px;color:var(--ink3)}
+#chap button.on{color:var(--ink);border-color:var(--read)}
+#prog{position:fixed;left:0;bottom:0;height:3px;width:0;background:var(--read);opacity:.7}
+#label{position:fixed;left:0;bottom:0;width:64vw;padding:8px 22px 11px;background:color-mix(in srgb,var(--bg) 84%,transparent);font-size:12.5px;line-height:1.35;color:var(--ink3);pointer-events:none}
+dialog{position:fixed;inset:0 36vw 0 0;width:64vw;max-width:none;height:100dvh;max-height:none;border:0;border-right:1px solid var(--edge);background:var(--bg);color:var(--ink);padding:0;overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:none}
+#sheet{max-width:760px;margin:0 auto;padding:30px 34px 70px;font-size:16px;line-height:1.5}
+#sheet section{padding-top:26px}
+#sheet h2{font-family:var(--display);font-size:25px;line-height:1.2;margin-bottom:8px}
+#sheet h3{font-size:16px;margin:16px 0 3px}
+#sheet p,#sheet ul{margin:0 0 9px;color:var(--ink2)}#sheet li{margin-bottom:4px}
+#sheet b{color:var(--ink)}#sheet code{font:13.5px ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+#sheet table{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0 12px;font-variant-numeric:tabular-nums}
+#sheet th,#sheet td{text-align:left;padding:5px 8px 5px 0;border-bottom:1px solid var(--track);vertical-align:top}#sheet th{color:var(--ink3);font-weight:500}
+#sheet .warn{border-left:3px solid var(--read);padding-left:12px}
+#shut{position:sticky;top:0;display:flex;justify-content:flex-end;padding:12px 18px 8px;background:var(--bg);z-index:2}
+@media (max-height:720px) and (min-width:821px){#words{min-height:19vh;padding-bottom:8px}h1{font-size:23px}#words p{font-size:14.5px}main{padding-top:3vh;padding-bottom:12px}nav{margin-top:8px;gap:5px}nav button{padding:4px 9px;min-height:32px;font-size:13px}#play{min-width:58px}#chap{margin-top:3px;gap:0 2px}#chap button{font-size:11.5px;padding:2px 3px}#hands{gap:4px 10px}#hands button{padding:2px 6px;min-height:26px;font-size:12px}#label{font-size:11.5px}}
+@media (max-width:820px){
+ #land,#over{width:100vw;height:40vh;height:40dvh}
+ main{width:100vw;top:40vh;top:40dvh;height:60vh;height:60dvh;padding:6px 18px 40px}
+ #words{min-height:96px;justify-content:flex-start;padding:0 0 4px}h1{font-size:20px}#words p{font-size:14.5px;margin-top:.25em}
+ nav{margin-top:6px}nav button{padding:4px 11px;min-height:34px}#chap{margin-top:2px}#chap button{font-size:12px;padding:2px 3px}
+ #hands{gap:3px 10px;margin-top:3px}#hands button{padding:3px 7px;font-size:12px;min-height:28px}#hands span{display:none}
+ #label{padding:3px 18px 6px;width:100vw;background:var(--bg);font-size:10.5px;line-height:1.25}
+ dialog{inset:0;width:100vw}#sheet{padding:10px 20px 60px}#sheet table{font-size:12.5px}}
+</style>
+<canvas id="land" tabindex="-1" aria-label="An invented lake district on a relief map. Drag to turn it, tap a lake to read it."></canvas>
+<canvas id="over" aria-hidden="true"></canvas>
+<main>
+ <div id="words" aria-live="polite"><h1></h1><p></p></div>
+ <div id="stage"><canvas id="fig" role="img" aria-label=""></canvas></div>
+ <div id="hands">
+  <div id="bands" role="group" aria-label="Band"><span>Band</span></div>
+  <div id="scales" role="group" aria-label="Scale"><span>Scale</span></div>
+ </div>
+ <nav><button id="play">Pause</button><button id="pass">Another pass</button><button id="more">Details</button><button id="fresh">New lakes</button></nav>
+ <div id="chap"></div>
+</main>
+<div id="label">An invented lake district; every lake, cloud and reading on it is made up in your browser. One grid cell is one 30 m Landsat pixel. Heights, satellites and swaths are not to scale. Counts of lakes, sites and records, and the handoff lines, are lakeSR’s.</div>
+<div id="prog"></div>
+<dialog aria-label="Details from the lakeSR and siteSR documentation"><div id="shut"><button id="close">Close</button></div><div id="sheet">
+<section id="s1"><h2>Lakes</h2>
+<p><b>What it is.</b> lakeSR is surface reflectance and surface temperature for every lake, pond and reservoir of 1 hectare or more in the United States and its territories. It is part of AquaMatch, the revision of AquaSat.</p>
+<p><b>Where the lakes come from.</b> The National Hydrography Dataset, Best Resolution: feature types 390 (lake or pond) and 436 (reservoir). Waterbodies that dry up for part of the year need at least 4 hectares. That gives 1,102,446 waterbodies; 416,721 of them are outside the lower 48 states.</p>
+<p><b>What changed.</b> LimnoSat-US started at 10 hectares and stayed in the lower 48. In Wisconsin it had 2,694 lakes; lakeSR has 14,884, in a state with more than 15,000.</p>
+<p><b>Names.</b> Each lake has a <code>lakeSR_id</code>: its four-digit watershed (HUC4) and a number, such as <code>1102_955</code>.</p>
+<h3>The family</h3>
+<table><tr><th>Dataset</th><th>What it holds</th></tr><tr><td>lakeSR</td><td>One point in every lake of 1 hectare or more</td></tr><tr><td>siteSR</td><td>The places where people sample water</td></tr><tr><td>riverSR</td><td>The same idea for rivers</td></tr><tr><td>AquaMatch harmonize</td><td>The samples: Secchi depth, chlorophyll a, dissolved organic carbon, suspended solids, CDOM and water color</td></tr><tr><td>Matchups</td><td>Samples and satellite passes joined, to build models of water quality</td></tr></table></section>
+
+<section id="s2"><h2>Satellites</h2>
+<table><tr><th>Satellite</th><th>Dates used</th><th>Shades per band</th><th>Decimals kept</th></tr>
+<tr><td>Landsat 4</td><td>Jul 1982 to Dec 1993</td><td>256</td><td>3</td></tr><tr><td>Landsat 5</td><td>Mar 1984 to Nov 2011</td><td>256</td><td>3</td></tr><tr><td>Landsat 7</td><td>May 1999 to Dec 2019</td><td>256</td><td>3</td></tr><tr><td>Landsat 8</td><td>Feb 2013 to Oct 2026</td><td>4,096</td><td>4</td></tr><tr><td>Landsat 9</td><td>Sep 2021 to Oct 2026</td><td>16,384</td><td>5</td></tr></table>
+<p><b>Landsat 7 has two quirks.</b> Its scan-line corrector failed on May 31, 2003, so later pictures have stripes of missing ground; lakeSR leaves those gaps as they are. Its orbit also drifted, so lakeSR stops using it at the end of 2019.</p>
+<p><b>The pictures.</b> Landsat Collection 2, Tier 1, Level 2: already corrected for the air between satellite and ground. Landsat 4, 5 and 7 use a method called LEDAPS; 8 and 9 use one called LaSRC.</p>
+<p><b>Bands.</b> Blue, green, red, near infrared (NIR) and two shortwave infrared bands (SWIR1 and SWIR2), at 30 meters. Temperature is measured more coarsely, at 120 m (Landsat 4 and 5), 60 m (7) and 100 m (8 and 9), then resampled to 30 m. So neighboring temperature pixels are not independent. Landsat 8 and 9 also have an aerosol band; use it only as a diagnostic.</p></section>
+
+<section id="s3"><h2>One point</h2>
+<p><b>Why one point.</b> Reading every pixel of every lake would take far more computing, and large lakes cross the edges of Landsat scenes. A point keeps each lake whole.</p>
+<p><b>How it is found.</b> The pole of inaccessibility is the point farthest from any shore, found to 1 cm with the R package <code>polylabelr</code>. Islands count as shore.</p>
+<p><b>Is the shore too close?</b> Four flags compare the distance to shore with the circle plus one pixel. A flag of 1 means the shore may be in the reading.</p>
+<table><tr><th>Flag</th><th>Shore closer than</th></tr><tr><td><code>flag_optical_shoreline</code></td><td>150 m</td></tr><tr><td><code>flag_thermal_TM_shoreline</code> (4, 5)</td><td>240 m</td></tr><tr><td><code>flag_thermal_ETM_shoreline</code> (7)</td><td>180 m</td></tr><tr><td><code>flag_thermal_TIRS_shoreline</code> (8, 9)</td><td>220 m</td></tr></table>
+<p><b>What it assumes.</b> The shoreline is fixed, though real lakes rise and shrink. And no flag says when the lake bed shows through clear, shallow water.</p></section>
+
+<section id="s4"><h2>Field sites</h2>
+<p><b>Where they come from.</b> 1,099,364 sites from the Water Quality Portal and 192,508 from the USGS National Water Information System.</p>
+<p><b>Which can be seen.</b> At least one pixel within 200 meters must have held water at least 80% of the time in the 38-year JRC Global Surface Water record. That removes 67.4% of sites. Most of those lost are on streams.</p>
+<table><tr><th>Type</th><th>Sites Landsat can see</th></tr><tr><td>Lake or reservoir</td><td>176,762</td></tr><tr><td>Stream</td><td>128,092</td></tr><tr><td>Estuary</td><td>105,121</td></tr><tr><td>Other</td><td>7,589</td></tr><tr><td>Ditch or canal</td><td>2,442</td></tr><tr><td>Pond</td><td>1,069</td></tr></table>
+<p><b>Which share a reading.</b> Sites whose 200 meter circles overlap by 75% or more (about 79 meters apart) and that sit on the same water feature. Of the sites grouped away, 53.7% had exactly the same coordinates as another. The largest group joins 166 stream sites.</p>
+<p><b>What each site carries.</b> Its watershed (<code>flag_HUC8</code>, 0 to 4), its nearest waterbody (<code>flag_wb</code>, 0 to 4) and nearest stream line (<code>flag_fl</code>, 0 to 5). Low numbers mean a close match. The waterbody flag, for instance: 0 inside it, 1 within 200 m, 2 within 500 m, 3 farther, 4 not assigned.</p></section>
+
+<section id="s5"><h2>Pixels</h2>
+<p>The work runs on Google Earth Engine, one Landsat scene footprint (a path-row) at a time. The whole circle must lie inside the footprint.</p>
+<h3>What is dropped</h3>
+<table><tr><th>Check</th><th>Rule</th></tr><tr><td>Cloud, cloud edge, shadow, snow, ice</td><td>Landsat’s own quality band</td></tr><tr><td>Hill shadow</td><td>Terrain toward the sun, searched to 100 pixels (about 3 km)</td></tr><tr><td>Not open water</td><td>The water test below</td></tr><tr><td>Haze, Landsat 4, 5, 7</td><td>Atmospheric opacity above 0.3</td></tr><tr><td>Haze, Landsat 8, 9</td><td>Medium or high aerosol</td></tr><tr><td>Sun glint</td><td>Any band at 0.2 or more</td></tr><tr><td>Impossible values</td><td>Any band below −0.01. Slightly negative is allowed, so very dark lakes stay in</td></tr><tr><td>Saturated or empty</td><td>Sensor overloaded, or no data</td></tr></table>
+<h3>The water test</h3>
+<p>It is adapted from the USGS Dynamic Surface Water Extent (DSWE), which sorts pixels into classes.</p>
+<table><tr><th>Version</th><th>Pixels it keeps</th></tr><tr><td>DSWE1</td><td>Confident open water. The main product, and the one shown here</td></tr><tr><td>DSWE1a</td><td>The same, plus bright green water: green above 0.05 and red below 0.04. Experimental; set on the Illinois and Ohio Rivers</td></tr><tr><td>DSWE3</td><td>Water with plants in it</td></tr></table>
+<h3>What is written down</h3>
+<p>For each band, the median, mean and standard deviation (<code>med_</code>, <code>mean_</code>, <code>sd_</code>), and the lowest temperature. Also how many pixels each check removed (<code>pCount_…</code>) and how much of the circle was cloud or hill shadow (<code>prop_clouds</code>, <code>prop_hillShadow</code>). <code>pCount_ir_glint</code> counts possible glint in the infrared but removes nothing.</p></section>
+
+<section id="s6"><h2>Records</h2>
+<p>After the pixels, each reading has to pass three tests:</p>
+<ul><li><b>A good scene:</b> image quality of 8 or 9 out of 9.</li><li><b>Enough water:</b> at least 8 pixels kept. AquaSat asked for 10; lakeSR’s pixel checks are stricter, so it can ask for fewer.</li><li><b>No leftover glint:</b> NIR below 0.1, or both SWIR bands below 0.1.</li></ul>
+<table><tr><th>lakeSR, DSWE1</th><th>Before</th><th>After</th></tr><tr><td>Landsat 4</td><td>1,049,754</td><td>446,517</td></tr><tr><td>Landsat 5</td><td>108,753,485</td><td>53,914,881</td></tr><tr><td>Landsat 7</td><td>101,469,754</td><td>50,725,065</td></tr><tr><td>Landsat 8</td><td>61,182,898</td><td>29,225,529</td></tr><tr><td>Landsat 9</td><td>21,555,781</td><td>10,260,806</td></tr></table>
+<p><b>Temperature is flagged, not removed.</b> <code>flag_temp_min</code> is 2 below freezing, which can mean ice or a missed cloud. <code>flag_temp_max</code> is 2 at 40 °C or more. Leave those temperatures out, and look twice at the colors beside them.</p></section>
+
+<section id="s7"><h2>Handoff</h2>
+<p><b>Why it is needed.</b> The satellites differ in their sensors and in how their pictures are corrected for air. So lakeSR gives lines that move readings onto one satellite’s scale: Landsat 7’s or Landsat 8’s. Landsat 4 is treated like 5, and 9 like 8. Only Landsat 7 readings can be moved to the Landsat 8 scale, because 5 and 8 never flew together, so that record is shorter.</p>
+<h3>The Roy method (the one used on this page)</h3>
+<p>Pair readings of the same lake by two satellites one day apart, where neighboring paths overlap. Use only clear circles, scenes with 50% cloud or less, ordinary temperatures and no shoreline flag. Then fit a Deming line, which allows for error in both satellites, to 10,000 random pairs. There were 5,305,194 pairs for Landsat 5 and 7, and 2,901,579 for 7 and 8.</p>
+<table><tr><th>To Landsat 7</th><th>From Landsat 5</th><th>From Landsat 8</th></tr><tr><td>Blue</td><td>−0.001 + 1.021 x</td><td>0.011 + 0.989 x</td></tr><tr><td>Green</td><td>−0.003 + 0.987 x</td><td>0.009 + 0.947 x</td></tr><tr><td>Red</td><td>−0.004 + 1.028 x</td><td>0.007 + 0.980 x</td></tr><tr><td>NIR</td><td>−0.004 + 0.974 x</td><td>0.008 + 1.217 x</td></tr><tr><td>SWIR1</td><td>0.000 + 0.916 x</td><td>0.000 + 1.554 x</td></tr><tr><td>SWIR2</td><td>0.000 + 0.969 x</td><td>−0.001 + 1.483 x</td></tr><tr><td>Temperature (K)</td><td>1.229 + 0.996 x</td><td>10.318 + 0.961 x</td></tr></table>
+<h3>The Gardner method</h3>
+<p>Compare the whole spread of readings instead of pairs: take the 1st to 99th percentiles of each satellite over the years they share, and fit a curve. It is kept so that lakeSR can be used beside riverSR.</p>
+<p class="warn"><b>The published files are not handed off.</b> You apply the lines yourself, from the handoff file. The documentation calls this an absolute requirement for any time series.</p></section>
+
+<section id="s8"><h2>Using it</h2>
+<p class="warn"><b>Use version v2026-10-29 or later.</b> Earlier versions have a fault in the aerosol mask, so their Landsat 8 and 9 data and all their handoffs should not be used. Lake and site ids changed too, so do not mix versions.</p>
+<p><b>Start with AquaMatchr,</b> an R package that fetches the lakeSR files and the handoffs. You only need the code below to rebuild the dataset.</p>
+<h3>The files</h3>
+<ul><li><b>Locations:</b> every lake’s point, its ids and shoreline flags.</li><li><b>NHD manifest:</b> which map files the lakes came from.</li><li><b>Readings:</b> one feather file per satellite and water test, or csv files split by region (HUC2).</li><li><b>Scenes:</b> details of each Landsat picture, joined by <code>sat_id</code>.</li><li><b>Handoffs:</b> the lines above, for every band and method.</li></ul>
+<h3>The code</h3>
+<p>The pipeline is written in R and Python and run by the R package <code>targets</code>, which redoes only what has changed.</p>
+<table><tr><th>Step</th><th>What it does</th></tr><tr><td>a</td><td>Finds each lake’s point</td></tr><tr><td>b</td><td>Sends 780 path-rows to Earth Engine, in groups of up to 5,000 lakes. The last run took about a month</td></tr><tr><td>c</td><td>Gathers the results</td></tr><tr><td>d</td><td>Applies the reading tests and writes the files</td></tr><tr><td>e</td><td>Fits the handoffs</td></tr><tr><td>y, z</td><td>Build the documentation</td></tr></table>
+<p>siteSR has four steps of its own: gather the sites, test which can be seen, read them (688 path-rows, about four days) and filter. Earth Engine has limited free computing per project each month since April 2026, and that limit sets the pace.</p>
+<h3>What to keep in mind</h3>
+<p>Both air corrections were built for land. Water sends back so little light that a small error in the air can be large beside the water’s own signal. The documentation calls the result an acceptable tradeoff for lakes when it is checked hard and handed off.</p>
+<p>Source: the AquaMatch lakeSR and siteSR documentation, ROSSyndicate, December 14, 2026.</p></section>
+</div></dialog>
+<script>
+'use strict';
+const $=q=>document.querySelector(q), {min,max,abs,sin,cos,tan,hypot,floor,ceil,round,sqrt,log10,exp,PI}=Math;
+const clamp=(x,a=0,b=1)=>min(b,max(a,x)), mix=(a,b,t)=>a+(b-a)*t, ss=(a,b,x)=>(x=clamp((x-a)/(b-a)),x*x*(3-2*x));
+const url=new URLSearchParams(location.search), frozen=url.has('t'), still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(frozen)document.documentElement.classList.add('frozen');
+const tok=k=>getComputedStyle(document.documentElement).getPropertyValue('--'+k).trim();             // one token of the look
+const rgb=k=>(tok(k).match(/[\d.]+/g)||[0,0,0]).slice(0,3).map(Number), v3=k=>`vec3(${rgb(k).map(v=>(v/255).toFixed(4))})`;
+const C={};for(const k of['bg','ink','ink2','ink3','lake','read','own','drop','panel','land','wood','crag'])C[k]=rgb(k);
+const hx=(c,a=1)=>'#'+[...c,a*255].map(v=>round(clamp(v,0,255)).toString(16).padStart(2,'0')).join(''), blend=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
+const FONT=tok('text'), num=x=>round(x).toLocaleString('en-US');
+
+/* ---------- 1. THE LAND: noise, hollows, then water fills every hollow to its lip. One cell is one Landsat pixel. ---------- */
+const N=384, CELL=30, NN=N*N, HA=CELL*CELL/1e4;           // 384 x 384 cells, each 30 m across; hectares in one cell
+const YS=2.5/(N*CELL/2);                                  // metres to world height, drawn 2.5 x steeper
+const U=m=>m/(N*CELL/2);                                  // metres on the ground to world units
+const CIRC=120, SITEC=200, NEAR=79, EDGE=.24;             // lakeSR circle, siteSR circle, grouping distance (m); half-width of the path overlap (world units)
+const nb=[-1,1,-N,N,-N-1,-N+1,N-1,N+1], dl=[1,1,1,1,2**.5,2**.5,2**.5,2**.5];
+const f32=n=>new Float32Array(n), i32=n=>new Int32Array(n);
+const h=f32(NN), w0=f32(NN), D=f32(NN), sd=f32(NN), big=f32(NN), A=i32(NN), rcv=i32(NN), ord=i32(NN), heap=i32(NN), lk=i32(NN), inside=new Uint8Array(NN), seen=new Uint8Array(NN);
+let seed, rnd, lakes, sites, groups, hero, n, tall;
+const gen=s=>{let q=s|0;return()=>{q=q+0x6D2B79F5|0;let t=Math.imul(q^q>>>15,1|q);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+const hash=(x,y)=>{let k=Math.imul(x,374761393)+Math.imul(y,668265263)^Math.imul(seed,1442695041);k=Math.imul(k^k>>>13,1274126177);return(k^k>>>16)>>>0};
+const GC=f32(64).map((_,i)=>cos(i*PI/32)), GS=f32(64).map((_,i)=>sin(i*PI/32));
+function noise(x,y){                                       // gradient noise, about -0.7..0.7
+ const i=floor(x),j=floor(y);x-=i;y-=j;
+ const g=(a,b)=>{const t=hash(i+a,j+b)&63;return GC[t]*(x-a)+GS[t]*(y-b)}, u=x*x*x*(x*(x*6-15)+10), v=y*y*y*(y*(y*6-15)+10);
+ return mix(mix(g(0,0),g(1,0),u),mix(g(0,1),g(1,1),u),v)}
+const fbm=(x,y,o)=>{let s=0,a=1;while(o--){s+=a*noise(x,y);a*=.5;x=x*2.03+7;y=y*2.03-3}return s};
+const rim=th=>.93/(abs(sin(th))**9+abs(cos(th))**9)**(1/9); // the block: a map sheet with rounded corners
+const X=i=>(i%N+.5)/N*2-1, Z=i=>(floor(i/N)+.5)/N*2-1, P=i=>[X(i),h[i]*YS,Z(i)];
+const at=(x,z)=>floor((z+1)*N/2)*N+floor((x+1)*N/2);
+const NAMES='Otter,Long,Heron,Spider,Birch,Moon,Crooked,Pine,Mud,Trout,Bass,Stone,Round,Deer,Clear,Cedar,Turtle,Island,Swan,Beaver,Lost,Horseshoe,Blue,Fish,Bear,Sand,Rice,Eagle,Silver,Twin,Mill,Snow,Fox,Elbow,Perch,Arrow,Duck,Maple,Half Moon,Wolf,Star,Willow,Rock,Goose,Bell,Moss,Finger,Owl,Reed'.split(',');
+
+function birth(s){
+ seed=s;rnd=gen(s);n=0;
+ for(let i=0;i<NN;i++){const x=X(i),z=Z(i),r=hypot(x,z);D[i]=(rim(Math.atan2(x,z))-r)*N/2;inside[i]=D[i]>0?1:0;n+=inside[i];
+  const wx=fbm(x*1.5+3,z*1.5,3),wz=fbm(x*1.5,z*1.5+9,3),m=ss(-.18,-.82,z+.35*wx-.25*abs(x+.1));              // hills along the far side
+  const ridge=1-abs(fbm(x*3.1+wx*.6,z*3.1+wz*.6,5))*1.9;
+  h[i]=260-45*z+34*fbm(x*2.2+wx,z*2.2+wz,4)+9*fbm(x*9,z*9+4,3)+m*(90+230*max(0,ridge)**1.4)}
+ // hollows left by ice: many small, few large
+ const dig=(cx,cz,r,asp,ang,wob,deep,isl)=>{const ca=cos(ang),sa=sin(ang),R=ceil(r*1.9),gx=floor((cx+1)*N/2),gz=floor((cz+1)*N/2),ph=rnd()*90;
+  const dist=(x,z)=>{const u=(x*ca+z*sa)/r,v=(-x*sa+z*ca)/(r*asp);return hypot(u,v)*(1+wob*fbm(x/r*1.25+ph,z/r*1.25-ph,3))};
+  let L=1e9;for(let z=-R;z<=R;z++)for(let x=-R;x<=R;x++){const i=(gz+z)*N+gx+x,d=dist(x,z);if(D[i]<5)return 0;if(d>1&&d<1.22)L=min(L,h[i])}
+  L-=1;for(let z=-R;z<=R;z++)for(let x=-R;x<=R;x++){const i=(gz+z)*N+gx+x,d=dist(x,z);if(d<1)h[i]=min(h[i],L)-deep*(1-d*d)-.8;else if(d<1.5)h[i]=mix(max(L+1.2,min(h[i],L+3+(d-1)*26)),h[i],ss(1,1.5,d))}
+  for(let k=0;k<isl;k++){const a=rnd()*6.28,q=r*(.25+rnd()*.35),ix=gx+cos(a)*q*ca,iz=gz+sin(a)*q*asp,ir=1.6+rnd()*r*.11;
+   for(let z=-12;z<=12;z++)for(let x=-12;x<=12;x++){const i=floor(iz+z)*N+floor(ix+x),e=hypot(x,z)/ir*(1+.5*noise(x*.3+ph,z*.3));if(e<2&&i>0&&i<NN)h[i]+=(deep+9)*exp(-e*e*1.1)}}
+  return 1};
+ const placed=[];
+ const free=(x,z,r)=>placed.every(([a,b,c])=>hypot(a-x,b-z)>(c+r)*2/N*1.12);
+ const put=(x,z,r,...q)=>{if(abs(x)<.9&&abs(z)<.9&&free(x,z,r)&&dig(x,z,r,...q))placed.push([x,z,r])};
+ {const hx0=.02+U(230),hz0=.07+U(420);for(let i=0;i<NN;i++){const u=X(i)-hx0,v=Z(i)-hz0,a=(u*.94+v*.34)/U(430),b=(v*.94-u*.34)/U(170),d=hypot(a,b)*(1+.35*fbm(X(i)*9,Z(i)*9+5,2));if(d<3)h[i]+=165*exp(-d*d*1.1)*(1+.35*fbm(X(i)*16,Z(i)*16,3))}}   // a hill to shade the story's lake
+ put(.02,.07,6.5,.86,.5,.22,9,0);                          // the lake the story follows, in the overlap of the two paths
+ placed.push([.02+U(250),.07+U(430),9],[.02,.07,17]);
+ for(const[r0,r1,k]of[[26,36,4],[14,24,10],[8,13,24],[4.5,8,60],[2.6,4.5,110]])for(let j=0;j<k;j++){
+  const x=rnd()*1.8-.9,z=mix(.9,-.5,rnd()**.9),r=mix(r0,r1,rnd()**1.6);put(x,z,r,.45+rnd()*.5,rnd()*PI,.75,3+r*.7,r>14?floor(rnd()*4):0)}
+ flood();gather();tall=0;for(let i=0;i<NN;i++)if(inside[i]&&h[i]>tall)tall=h[i]}
+
+function flood(){                                          // priority flood from the sheet's edge: fills hollows, then gives every cell a way out
+ seen.fill(0);let m=0,c=0;w0.set(h);
+ const push=c=>{let i=m++;const v=w0[c];while(i){const p=i-1>>1;if(w0[heap[p]]<=v)break;heap[i]=heap[p];i=p}heap[i]=c};
+ const pop=()=>{const r=heap[0],c=heap[--m],v=w0[c];let i=0;for(;;){let k=2*i+1;if(k>=m)break;if(k+1<m&&w0[heap[k+1]]<w0[heap[k]])k++;if(w0[heap[k]]>=v)break;heap[i]=heap[k];i=k}heap[i]=c;return r};
+ for(let i=0;i<NN;i++)if(inside[i]&&nb.some(k=>!inside[i+k])){seen[i]=1;rcv[i]=i;push(i)}
+ while(m){const p=pop();ord[c++]=p;A[p]=1;for(let k=0;k<8;k++){const q=p+nb[k];if(inside[q]&&!seen[q]){seen[q]=1;rcv[q]=p;if(w0[q]<w0[p]+.002)w0[q]=w0[p]+.002;push(q)}}}
+ for(let i=0;i<c;i++){const p=ord[i];let best=1e-5;if(rcv[p]==p)continue;for(let k=0;k<8;k++){const q=p+nb[k];if(inside[q]){const s=(w0[p]-w0[q])/dl[k];if(s>best){best=s;rcv[p]=q}}}}
+ for(let i=c-1;i>=0;i--){const p=ord[i];if(rcv[p]!=p)A[rcv[p]]+=A[p]}}
+
+function edt(mask){                                        // exact distance, in cells, to the nearest cell where mask is 0 (Felzenszwalb and Huttenlocher)
+ const g=new Float64Array(NN),v=i32(N),zz=new Float64Array(N+1),f=new Float64Array(N);
+ for(let i=0;i<NN;i++)g[i]=mask[i]?1e9:0;
+ const line=(o,st)=>{for(let i=0;i<N;i++)f[i]=g[o+i*st];let k=0;v[0]=0;zz[0]=-1e20;zz[1]=1e20;
+  for(let q=1;q<N;q++){let s;do{const r=v[k];s=(f[q]+q*q-f[r]-r*r)/(2*q-2*r)}while(s<=zz[k]&&--k>-1);k++;v[k]=q;zz[k]=s;zz[k+1]=1e20}
+  for(let q=0,j=0;q<N;q++){while(zz[j+1]<q)j++;g[o+q*st]=(q-v[j])**2+f[v[j]]}};
+ for(let x=0;x<N;x++)line(x,N);for(let z=0;z<N;z++)line(z*N,1);return g}
+
+function gather(){                                         // name the lakes, and find each one's pole of inaccessibility
+ lk.fill(-1);lakes=[];const st=[],wet=new Uint8Array(NN);
+ for(let i=0;i<NN;i++)if(inside[i]&&w0[i]-h[i]>.6&&lk[i]<0){
+  const cells=[];let lev=0,rimy=0;st.push(i);lk[i]=-2;
+  while(st.length){const p=st.pop();cells.push(p);lev=max(lev,w0[p]);if(D[p]<3)rimy=1;for(let k=0;k<4;k++){const q=p+nb[k];if(inside[q]&&lk[q]==-1&&w0[q]-h[q]>.6&&abs(w0[q]-w0[p])<.5){lk[q]=-2;st.push(q)}}}
+  if(cells.length*HA>=1&&!rimy){const id=lakes.length;lakes.push({id,cells,ha:cells.length*HA,lev});for(const p of cells){lk[p]=id;wet[p]=1}}}
+ for(const L of lakes)for(const p of L.cells)h[p]=L.lev;
+ const ins=edt(wet),dry=wet.map(v=>1-v),outs=edt(dry);
+ for(let i=0;i<NN;i++){sd[i]=wet[i]?sqrt(ins[i])-.5:.5-sqrt(outs[i]);big[i]=wet[i]?log10(lakes[lk[i]].ha):-9}
+ for(let k=0;k<3;k++){const b=big.slice();for(let i=N;i<NN-N;i++)if(b[i]<-8)for(const d of nb)if(b[i+d]>big[i])big[i]=b[i+d]}
+ const bag=NAMES.slice();for(let i=bag.length-1;i>0;i--){const j=floor(rnd()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}
+ [...lakes].sort((a,b)=>b.ha-a.ha).forEach((L,k)=>{
+  L.name=k<bag.length?bag[k]+' Lake':'Pond '+(k-bag.length+1);let b=L.cells[0];for(const p of L.cells)if(sd[p]>sd[b])b=p;
+  L.pole=b;L.far=sd[b]*CELL;L.x=X(b);L.z=Z(b);
+  L.px=[];const r=CIRC/CELL;for(let z=-4;z<=4;z++)for(let x=-4;x<=4;x++)if(hypot(x,z)<=r+.01)L.px.push(b+z*N+x);
+  const q=gen(seed*977+L.id*131),sed=q()**2.2,alg=q()**1.6;                        // muddy? green? Reflectance on the Landsat 7 scale
+  L.base=[.024+.05*sed+.008*q(),.034+.07*sed+.028*alg,.02+.075*sed,.013+.035*sed+.018*alg,.0065+.011*sed,.0045+.007*sed,273.6];
+  L.steep=[138,144,150,156,162].some(a=>[0,24,48].some(j=>shade(L.px[j],{el:22*PI/180,sx:sin(a*PI/180),sz:-cos(a*PI/180)})));
+  L.drift=(q()-.5)*.22;L.wave=q()*6.28;L.green=.14+.2*alg});
+ hero=lakes.reduce((b,L)=>hypot(L.x-.02,L.z-.07)<hypot(b.x-.02,b.z-.07)?L:b);hero.poor=hero.far<125||hero.ha>40;if(/^Pond/.test(hero.name))hero.name='Loon Lake';
+ hero.base=[.030,.044,.026,.016,.008,.005,273.6];hero.drift=.02;hero.green=.13;   // clear, steady water, so the only step in its record is the satellite's
+ sampleSites()}
+
+function sampleSites(){                                    // places people sample, then siteSR's two rules: can a satellite see water there, and who shares a reading
+ sites=[];const R=gen(seed*31+5),near=(i,feat)=>{const k=R()<.5?1:2+floor(R()*4),x=X(i),z=Z(i);for(let j=0;j<k;j++){const s=R()<.54?0:R()*110,a=R()*6.28;sites.push({x:x+U(cos(a)*s),z:z+U(sin(a)*s),feat})}};
+ for(const L of lakes){const k=min(7,floor(R()*1.5+sqrt(L.ha)*.28));for(let j=0;j<k;j++)near(j?L.cells[floor(R()*L.cells.length)]:L.pole,'w'+L.id)}
+ const riv=[];for(let i=0;i<NN;i++)if(inside[i]&&lk[i]<0&&D[i]>8&&A[i]*HA>55)riv.push(i);
+ for(let j=0;j<260&&riv.length;j++){const i=riv[floor(R()*riv.length)];near(i,'f'+floor(i/N/24)+'.'+floor(i%N/24))}
+ for(const s of sites){const i=at(s.x,s.z);s.i=i;s.see=sd[i]>-SITEC/CELL+.5}
+ groups=[];for(const s of sites.filter(s=>s.see).sort((a,b)=>a.i-b.i)){
+  const g=groups.find(g=>g.feat==s.feat&&g.list.every(q=>hypot(q.x-s.x,q.z-s.z)<=U(NEAR)));if(g){g.list.push(s)}else groups.push({feat:s.feat,list:[s]})}
+ for(const g of groups){let b=1e9;for(const s of g.list){const d=g.list.reduce((a,q)=>a+hypot(q.x-s.x,q.z-s.z),0);if(d<b){b=d;g.at=s}}for(const s of g.list)s.to=g.at}}
+
+/* ---------- 2. THE SKY AND THE READINGS: what each pass sees, pixel by pixel ---------- */
+const day=(y,m,d)=>Date.UTC(y,m-1,d)/864e5, DAY0=day(1982,1,1);
+const MISS=[                                               // dates lakeSR uses (bookdown 5.2), decimals it keeps, key of its handoff
+ {n:4,a:day(1982,7,16),b:day(1993,12,14),ph:3,dec:3,key:5,p:.06},{n:5,a:day(1984,3,1),b:day(2011,11,18),ph:8,dec:3,key:5,p:1},
+ {n:7,a:day(1999,5,28),b:day(2019,12,31),ph:0,dec:3,key:7,p:1},{n:8,a:day(2013,2,11),b:day(2026,10,15),ph:8,dec:4,key:8,p:1},{n:9,a:day(2021,9,27),b:day(2026,10,15),ph:0,dec:5,key:8,p:1}];
+const BAND=['Blue','Green','Red','NIR','SWIR1','SWIR2','Temp'];
+// Published handoffs, Roy method, Deming regression, DSWE1: [intercept, slope] for Blue, Green, Red, NIR, SWIR1, SWIR2, surface temperature
+const HAND={'5>7':[[-.00142,1.02116],[-.00335,.98690],[-.00443,1.02825],[-.00427,.97357],[.00029,.91581],[0,.96857],[1.2294,.99649]],
+ '8>7':[[.01138,.98944],[.00860,.94663],[.00672,.98001],[.00831,1.21692],[-.00030,1.55380],[-.00058,1.48310],[10.3179,.96113]],
+ '7>8':[[-.01150,1.01067],[-.00909,1.05641],[-.00686,1.02040],[-.00683,.82176],[.00019,.64358],[.00039,.67428],[-10.7385,1.04045]]};
+const NOISE=[.0042,.0045,.0040,.0026,.0011,.0009,1.3];
+const WHY=['cloud','cloud shadow','snow or ice','hill shadow','not open water','haze','glint'];
+function sky(s,path,cyc){                                  // the weather of one pass, the same for every lake under it
+ const r=gen(seed*7919+s*104729+path*1299+cyc*15485863),d=MISS[s].a-(MISS[s].a%16)+cyc*16+MISS[s].ph+(path?7:0),yr=1970+d/365.2425,doy=(yr%1)*365;
+ return weather(r,d,yr,doy)}
+function weather(r,d,yr,doy){
+ const el=(43+21*cos((doy-172)/365*2*PI))*PI/180,az=(150-12*cos((doy-172)/365*2*PI))*PI/180,c=r();
+ return{d,yr,doy,el,sx:sin(az),sz:-cos(az),ox:r()*400,oz:r()*400,thr:c<.3?.9:mix(.62,-.62,(c-.3)/.7),ice:doy<84+r()*26||doy>338+r()*20,haze:r()<.12?.1:.75,glint:r()<.06&&doy>120&&doy<240?.05:.9,iq:r()>.012,r}}
+const cloud=(x,z,w)=>fbm(x*2.6+w.ox,z*2.6+w.oz,3)-w.thr;
+function shade(i,w){                                       // does terrain within 100 pixels toward the sun block it?
+ const t=tan(w.el)*CELL;let x=i%N+.5,z=floor(i/N)+.5;for(let k=1;k<=100;k+=k<12?1:3){const X1=floor(x+w.sx*k),Z1=floor(z+w.sz*k);if(X1<0||Z1<0||X1>=N||Z1>=N)return 0;const q=Z1*N+X1;if(inside[q]&&h[q]>h[i]+t*k)return 1}return 0}
+function why(i,w){                                         // -1 if the pixel passes, or the first check that drops it
+ const x=X(i),z=Z(i),lift=U(1300)/tan(w.el);
+ if(cloud(x,z,w)>-.05)return 0;if(cloud(x+w.sx*lift,z+w.sz*lift,w)>0)return 1;if(w.ice)return 2;if((!w.L||w.L.steep)&&shade(i,w))return 3;
+ if(sd[i]<1.2||sd[i]<2.6&&noise(x*70,z*70)>.2)return 4;if(noise(x*24+w.oz,z*24)>w.haze)return 5;if(noise(x*90+w.ox,z*90)>w.glint)return 6;return-1}
+const truth=(L,b,w)=>b==6?273.9+25*max(0,sin((w.doy-82)/365*2*PI))**.8:L.base[b]*(1+L.green*sin((w.doy-110)/365*2*PI)+L.drift*(w.yr-2004)/20+.10*sin(w.yr*1.9+L.wave)+.07*sin(w.yr*5.3+L.wave*2));
+const gauss=r=>sqrt(-2*Math.log(r()+1e-9))*cos(6.28318*r());
+function read(L,s,path,cyc){                               // one line of the table, or nothing
+ const w=sky(s,path,cyc),m=MISS[s];if(w.d<m.a||w.d>m.b||w.r()>m.p)return null;
+ let k=0;w.L=L;const c0=cloud(L.x,L.z,w);if(c0<.35&&!w.ice)for(const i of L.px)if(why(i,w)<0)k++;
+ const out={s,d:w.d,yr:w.yr,k,ok:w.iq&&k>=8,v:null};if(!out.ok)return out;
+ const e=gauss(w.r),q=gen(L.id*7+cyc*13+s*101+path),cf=HAND[m.key+'>7'];
+ out.v=BAND.map((_,b)=>{const x=truth(L,b,w)*(b<6?1+.10*e:1)+NOISE[b]*gauss(q),y=cf?(x-cf[b][0])/cf[b][1]:x;return+y.toFixed(b<6?m.dec:2)});return out}
+const paths=L=>[L.x<EDGE?0:-1,L.x>-EDGE?1:-1].filter(p=>p>=0);
+function stack(L,from=0,to=1e9){                         // the full Landsat stack for one lake
+ const all=[];MISS.forEach((m,s)=>{for(const p of paths(L))for(let c=max(0,floor((from-m.a)/16)-1);c<=(min(to,m.b)-m.a)/16+1;c++){const r=read(L,s,p,c);if(r&&r.d>=from&&r.d<=to)all.push(r)}});return all}
+let pairs, fits;
+function match(){                                          // Roy's idea: the same lake, two satellites, one day apart; then a Deming line
+ pairs=[];for(const L of lakes)if(abs(L.x)<EDGE-U(CIRC)&&L.far>=150){const a=stack(L,day(2013,2,11),day(2019,12,31)).filter(r=>r.ok),e=a.filter(r=>r.s==3);
+  for(const s of a)if(s.s==2){const q=e.find(r=>abs(r.d-s.d)==1);if(q)pairs.push({x:q.v,y:s.v,L})}}
+ fits=BAND.map((_,b)=>{let m=pairs.length,mx=0,my=0,xx=0,yy=0,xy=0;for(const p of pairs){mx+=p.x[b]/m;my+=p.y[b]/m}for(const p of pairs){const u=p.x[b]-mx,v=p.y[b]-my;xx+=u*u;yy+=v*v;xy+=u*v}
+  const k=(yy-xx+sqrt((yy-xx)**2+4*xy*xy))/(2*xy);return[my-k*mx,k]})}
+let scene, scan=new Uint8Array(NN*4);                      // the pass now overhead, and what it does to every cell
+function expose(w){scene=w;const lift=U(1300)/tan(w.el);
+ for(let i=0;i<NN;i++){const x=X(i),z=Z(i),j=i*4;if(D[i]<-3){scan[j]=scan[j+1]=scan[j+2]=scan[j+3]=0;continue}
+  scan[j]=255*clamp(.5+cloud(x,z,w)*1.6);scan[j+1]=255*ss(-.06,.12,cloud(x+w.sx*lift,z+w.sz*lift,w));scan[j+2]=255*shade(i,w);scan[j+3]=w.ice?255:0}
+ for(const L of lakes){L.why=L.px.map(i=>why(i,w));L.k=L.why.filter(v=>v<0).length}
+ if(gl){gl.bindTexture(gl.TEXTURE_2D,texC);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,N,N,gl.RGBA,gl.UNSIGNED_BYTE,scan)}}
+function teach(){                                          // pick a late-autumn pass that shows the story's lake several kinds of trouble at once
+ let best=-1,pick;for(let k=0;k<260;k++){const w=weather(gen(seed*3+k*7717),day(2017,11,26),2017.9,330);w.ice=false;w.iq=true;w.thr=.12;w.haze=.22;w.glint=.40;
+  const c=Array(8).fill(0);for(const i of hero.px)c[why(i,w)+1]++;const q=min(c[1],8)+min(c[2],5)+3*min(c[4],5)+min(c[5],4)+2*min(c[6],3)+2*min(c[7],2)+(c[0]>=15?16:c[0]);if(q>best){best=q;pick=w}}
+ return pick}
+
+/* ---------- 3. THE PICTURE: a pale relief map, with the pass drawn over it ---------- */
+const cvs=$('#land'), gl=cvs.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
+if(!gl)$('h1').textContent='This page needs WebGL 2.';
+const lin=gl.getExtension('OES_texture_float_linear');
+const HEAD=`#version 300 es
+precision highp float;precision highp sampler2D;
+const float N=${N}.,YS=${YS.toExponential(6)};const vec3 SUN=normalize(vec3(-.62,.62,-.48)),BG=${v3('bg')},LAKE=${v3('lake')},FILL=${v3('drop')},INK=${v3('ink')},LAND=${v3('land')},WOOD=${v3('wood')},CRAG=${v3('crag')},WHITE=${v3('panel')},WALL=${v3('wall')};
+float ha(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+float no(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(ha(i),ha(i+vec2(1,0)),f.x),mix(ha(i+vec2(0,1)),ha(i+1.),f.x),f.y);}
+float fb(vec2 p){return no(p)*.5+no(p*2.1+5.)*.27+no(p*4.3+9.)*.15+no(p*8.7)*.08;}
+`;
+function prog(v,f){const p=gl.createProgram();
+ [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]].forEach(([t,s])=>{const o=gl.createShader(t);gl.shaderSource(o,HEAD+s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));gl.attachShader(p,o)});
+ gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))console.error(gl.getProgramInfoLog(p));
+ const u={};for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){const w=gl.getActiveUniform(p,i);u[w.name]=gl.getUniformLocation(p,w.name)}
+ return{p,u}}
+const bake=prog(`out vec2 uv;void main(){uv=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;gl_Position=vec4(uv*2.-1.,0,1);}`,
+`in vec2 uv;uniform sampler2D H;out vec4 o;                // slope, cast shadow and sky openness, once per landscape; lit from the north-west, as maps are
+float y(vec2 q){return texture(H,q).x*YS;}
+void main(){float e=1./N,c=y(uv);
+ vec2 g=vec2(y(uv+vec2(e,0))-y(uv-vec2(e,0)),y(uv+vec2(0,e))-y(uv-vec2(0,e)))*N/4.;vec3 n=normalize(vec3(-g.x,1,-g.y));
+ float j=ha(gl_FragCoord.xy),ao=0.;
+ for(int k=0;k<12;k++){float a=(float(k)+j)*.5236,m=0.;vec2 d=vec2(cos(a),sin(a));for(int i=1;i<8;i++){float s=float(i*i)*.0032;m=max(m,(y(uv+d*s*.5)-c)/s);}ao+=1.-m/sqrt(1.+m*m);}
+ o=vec4(n.xz*.5+.5,1.,ao/12.);}`);
+const VGRID=`uniform sampler2D H;uniform mat4 M;out vec3 p;out vec2 uv;
+void main(){ivec2 g=ivec2(gl_VertexID%${N},gl_VertexID/${N});uv=(vec2(g)+.5)/N;p=vec3(uv.x*2.-1.,texelFetch(H,g,0).x*YS,uv.y*2.-1.);gl_Position=M*vec4(p,1);}`;
+const landP=prog(VGRID,`in vec3 p;in vec2 uv;out vec4 o;uniform sampler2D H,B,Cc,R;uniform float fine,grid,sheet,sweep,tall,near;
+void main(){vec4 t=texture(H,uv),b=texture(B,uv);float L=texelFetch(H,ivec2(uv*N),0).w;
+ vec3 n=vec3(b.x*2.-1.,0,b.y*2.-1.);n.y=sqrt(max(.05,1.-dot(n.xz,n.xz)));
+ float f=fb(uv*60.),g=fb(uv*260.+3.),slope=1.-n.y;
+ vec3 a=mix(LAND,WOOD,smoothstep(.42,.60,f)*(1.-smoothstep(.05,.3,slope))*.75*(.75+.5*g));a=mix(a,CRAG,smoothstep(.08,.35,slope+g*.06-.03));
+ float sun=max(dot(n,SUN),0.);vec3 c=a*(.76+.36*sun)*(.80+.20*b.w);
+ float seen=smoothstep(fine-.06,fine+.06,L),px=fwidth(t.y)+1e-4,wet=clamp(t.y/px+.5,0.,1.)*seen;
+ float s=texture(R,uv).r*(1.-wet);c=mix(c,LAKE,s*.75);
+ vec3 w=mix(FILL,LAKE,.05+.16*smoothstep(1.,14.,t.y))*(.985+.03*fb(uv*900.));
+ c=mix(c,w,wet);c=mix(c,LAKE,clamp(1.3-abs(t.y)/px*.75,0.,1.)*seen*.9);
+ vec4 k=texture(Cc,uv);c=mix(c,c*vec3(.60,.64,.72),sheet*k.g*.9);c=mix(c,c*vec3(.50,.55,.66),sheet*texture(Cc,uv).b*.75);c=mix(c,WHITE,sheet*k.a*wet*.75);
+ float z=p.z-sweep;c=mix(c,mix(c,WHITE,.6),exp(-z*z*900.)+.14*smoothstep(.0,.02,-z)*smoothstep(-.9,.0,z));
+ vec2 q=abs(fract(uv*N-.5+.5)-.5),e=fwidth(uv*N);float ln=max(smoothstep(.5-e.x*1.1,.5,q.x),smoothstep(.5-e.y*1.1,.5,q.y));
+ c=mix(c,mix(c,INK,.55),ln*grid*(1.-smoothstep(.10,.30,max(e.x,e.y))));
+ o=vec4(c,clamp(t.z/max(fwidth(t.z),1e-3)+.5,0.,1.));}`);
+const cloudP=prog(`uniform sampler2D H;uniform mat4 M;uniform float up;out vec2 uv;void main(){ivec2 g=ivec2(gl_VertexID%${N},gl_VertexID/${N});uv=(vec2(g)+.5)/N;gl_Position=M*vec4(uv.x*2.-1.,up,uv.y*2.-1.,1);}`,
+`in vec2 uv;out vec4 o;uniform sampler2D H,Cc;uniform float sheet;
+void main(){float c=texture(Cc,uv).r+(fb(uv*46.)-.5)*.16+(fb(uv*190.)-.5)*.05,a=smoothstep(.43,.62,c);
+ float up=texture(Cc,uv-vec2(.006,.005)).r;vec3 k=mix(WHITE,INK,clamp((up-c)*.5+.04,0.,.16));o=vec4(k,a*.9*sheet*smoothstep(0.,3.,texture(H,uv).z));}`);
+const wallP=prog(`layout(location=0)in vec3 a;uniform sampler2D H;uniform mat4 M;out vec3 p;
+void main(){float y=texture(H,a.xy*.5+.5).x*YS;p=vec3(a.x,mix(-.10,y,a.z),a.y);gl_Position=M*vec4(p,1);}`,
+`in vec3 p;out vec4 o;void main(){vec3 r=normalize(vec3(p.x,0,p.z));o=vec4(WALL*(.80+.34*max(dot(r,SUN),0.)),1);}`);
+const floorP=prog(`uniform mat4 M;out vec2 q;void main(){q=(vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.)*5.;gl_Position=M*vec4(q.x,-.102,q.y,1);}`,
+`in vec2 q;out vec4 o;void main(){vec2 d=max(abs(q-vec2(.04,.04))-.80,0.);float s=length(d);o=vec4(BG*(1.-.24*exp(-s*s*40.)-.06*exp(-s*5.)),1);}`);
+const mkTex=(f,mip)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:f);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,f);
+ for(const w of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,w,gl.CLAMP_TO_EDGE);return t};
+const texH=mkTex(lin?gl.LINEAR:gl.NEAREST);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,N,N,0,gl.RGBA,gl.FLOAT,null);
+const texC=mkTex(gl.LINEAR);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+const BN=N*2, texB=mkTex(gl.LINEAR);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,BN,BN,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+const texR=mkTex(gl.LINEAR,1), RN=2048, riverPage=document.createElement('canvas');riverPage.width=riverPage.height=RN;
+const fbB=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fbB);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texB,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+const vao0=gl.createVertexArray(), vaoLand=gl.createVertexArray(), vaoWall=gl.createVertexArray(), bufI=gl.createBuffer(), bufW=gl.createBuffer(), WALL=900;
+gl.bindVertexArray(vaoLand);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,bufI);
+gl.bindVertexArray(vaoWall);gl.bindBuffer(gl.ARRAY_BUFFER,bufW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);gl.bindVertexArray(null);
+let nI=0;const tex=f32(NN*4);
+{const w=[];for(let k=0;k<=WALL;k++){const t=k/WALL*2*PI,r=rim(t);w.push(sin(t)*r,cos(t)*r,1,sin(t)*r,cos(t)*r,0)}gl.bindBuffer(gl.ARRAY_BUFFER,bufW);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(w),gl.STATIC_DRAW)}
+function upload(){                                         // send the land to the graphics card and light it
+ if(!nI){const q=[];for(let z=0;z<N-1;z++)for(let x=0;x<N-1;x++){const i=z*N+x;if(max(D[i],D[i+1],D[i+N],D[i+N+1])>0)q.push(i,i+N,i+1,i+1,i+N,i+N+1)}
+  gl.bindVertexArray(vaoLand);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(q),gl.STATIC_DRAW);nI=q.length;gl.bindVertexArray(null)}
+ for(let i=0,j=0;i<NN;i++){tex[j++]=h[i];tex[j++]=sd[i];tex[j++]=D[i];tex[j++]=big[i]}
+ gl.bindTexture(gl.TEXTURE_2D,texH);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,N,N,gl.RGBA,gl.FLOAT,tex);
+ gl.activeTexture(gl.TEXTURE0);gl.bindFramebuffer(gl.FRAMEBUFFER,fbB);gl.viewport(0,0,BN,BN);gl.disable(gl.DEPTH_TEST);gl.useProgram(bake.p);gl.bindVertexArray(vao0);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ const c=riverPage.getContext('2d'),k=RN/N,sx=f32(NN),sz=f32(NN);c.fillStyle='#000';c.fillRect(0,0,RN,RN);c.strokeStyle='#fff';c.lineCap='round';
+ const big_=i=>A[i]*HA>40;for(let i=0;i<NN;i++){sx[i]=i%N+.5;sz[i]=floor(i/N)+.5}
+ for(let r=0;r<3;r++)for(let j=0;j<n;j++){const i=ord[j],q=rcv[i],p=rcv[q];if(big_(i)&&q!=i&&p!=q){sx[q]=(sx[i]+2*sx[q]+sx[p])/4;sz[q]=(sz[i]+2*sz[q]+sz[p])/4}}   // ease the stair-steps
+ for(let i=0;i<NN;i++)if(inside[i]&&big_(i)&&rcv[i]!=i&&!(lk[i]>=0&&lk[rcv[i]]>=0)){c.lineWidth=k*min(1.1,.16+.09*log10(A[i]*HA/10)**2);c.beginPath();c.moveTo(sx[i]*k,sz[i]*k);c.lineTo(sx[rcv[i]]*k,sz[rcv[i]]*k);c.stroke()}
+ gl.bindTexture(gl.TEXTURE_2D,texR);gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,riverPage);gl.generateMipmap(gl.TEXTURE_2D)}
+
+let W=0,H=0,CW=0,CH=0,sharp=min(devicePixelRatio||1,2);const over=$('#over'), ox=over.getContext('2d');
+function size(){const r=cvs.getBoundingClientRect(),w=max(2,r.width*sharp|0),hh=max(2,r.height*sharp|0);if(w==W&&hh==H)return;W=cvs.width=over.width=w;H=cvs.height=over.height=hh;CW=r.width;CH=r.height}
+const cam={az:.5,el:.8,d:4.2,x:0,y:0,z:0}, FOV=tan(13*PI/180);
+let eye,fw,rt,up3,M;
+function aim(){
+ const ce=cos(cam.el),dd=cam.d*max(1.07,1.06*H/W);fw=[-sin(cam.az)*ce,-sin(cam.el),-cos(cam.az)*ce];eye=[cam.x-fw[0]*dd,cam.y-fw[1]*dd,cam.z-fw[2]*dd];
+ rt=[cos(cam.az),0,-sin(cam.az)];up3=[rt[1]*fw[2]-rt[2]*fw[1],rt[2]*fw[0]-rt[0]*fw[2],rt[0]*fw[1]-rt[1]*fw[0]];
+ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],f=1/FOV,a=W/H,nr=.03,fr=14,A=(fr+nr)/(nr-fr),B=2*fr*nr/(nr-fr),e=[-dot(rt,eye),-dot(up3,eye),-dot(fw,eye)];
+ M=[0,1,2].flatMap(i=>[rt[i]*f/a,up3[i]*f,-fw[i]*A,fw[i]]);M.push(e[0]*f/a,e[1]*f,-e[2]*A+B,e[2])}
+const proj=(x,y,z)=>{const w=M[3]*x+M[7]*y+M[11]*z+M[15];return[((M[0]*x+M[4]*y+M[8]*z+M[12])/w*.5+.5)*CW,(.5-(M[1]*x+M[5]*y+M[9]*z+M[13])/w*.5)*CH,w]};
+const high=(x,z)=>{const i=at(clamp(x,-.999,.999),clamp(z,-.999,.999));return h[i]*YS}, pg=(x,z)=>proj(x,high(x,z)+.001,z);
+function pick(x,y){const r=cvs.getBoundingClientRect(),u=((x-r.left)/r.width*2-1)*FOV*W/H,v=(1-(y-r.top)/r.height*2)*FOV,d=[0,1,2].map(i=>fw[i]+rt[i]*u+up3[i]*v);
+ for(let s=.05;s<9;s+=.003){const a=eye[0]+d[0]*s,c=eye[2]+d[2]*s;if(abs(a)<.999&&abs(c)<.999&&eye[1]+d[1]*s<=h[at(a,c)]*YS)return[a,c]}return null}
+
+const S={};                                                // every number the picture needs; story(t) writes them all
+const ZERO={fine:0,sat:-9,satA:0,names:0,poles:0,verdict:0,grow:0,pole:0,circ:0,px:0,chk:0,grid:0,sheet:0,strip:0,sites:0,dim:0,join:0,f1:0,f2:0,f3:0,med:0,half:0,hand:0,step:0,means:0,show:0,pairs:0,fit:0,life:0};
+let sel, rec=[], band=0;
+function draw(){
+ size();aim();gl.viewport(0,0,W,H);gl.clearColor(...C.bg.map(v=>v/255),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);
+ [texH,texB,texC,texR].forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t)});gl.activeTexture(gl.TEXTURE0);
+ gl.useProgram(floorP.p);gl.uniformMatrix4fv(floorP.u.M,false,M);gl.bindVertexArray(vao0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+ gl.useProgram(wallP.p);gl.uniformMatrix4fv(wallP.u.M,false,M);gl.bindVertexArray(vaoWall);gl.drawArrays(gl.TRIANGLE_STRIP,0,WALL*2+2);
+ let u=landP.u;gl.useProgram(landP.p);gl.uniformMatrix4fv(u.M,false,M);gl.uniform1i(u.B,1);gl.uniform1i(u.Cc,2);gl.uniform1i(u.R,3);
+ gl.uniform1f(u.fine,S.fine);gl.uniform1f(u.grid,S.grid);gl.uniform1f(u.sheet,S.sheet);gl.uniform1f(u.sweep,S.satA?S.sat:-9);
+ gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.bindVertexArray(vaoLand);gl.drawElements(gl.TRIANGLES,nI,gl.UNSIGNED_INT,0);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+ if(S.sheet>0){u=cloudP.u;gl.useProgram(cloudP.p);gl.uniformMatrix4fv(u.M,false,M);gl.uniform1i(u.Cc,2);gl.uniform1f(u.sheet,S.sheet*mix(.7,1,ss(.5,1.6,cam.d)));gl.uniform1f(u.up,tall*YS*mix(.35,1,ss(.4,2,cam.d))+.03);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.DEPTH_TEST);gl.drawElements(gl.TRIANGLES,nI,gl.UNSIGNED_INT,0);gl.disable(gl.BLEND);gl.depthMask(true)}
+ overlay();figure()}
+
+/* ---------- 4. DRAWN ON THE MAP: the symbols the bookdown's own maps use ---------- */
+function path(pts,close){ox.beginPath();pts.forEach((p,i)=>i?ox.lineTo(p[0],p[1]):ox.moveTo(p[0],p[1]));if(close)ox.closePath()}
+const ringAt=(x,z,m,k=56)=>{const y=high(x,z)+.001;return Array.from({length:k},(_,i)=>proj(x+U(m)*cos(i/k*2*PI),y,z+U(m)*sin(i/k*2*PI)))};
+const diamond=(x,y,r)=>path([[x,y-r],[x+r,y],[x,y+r],[x-r,y]],1);
+function halo(s,x,y,c,f,al='left',a=1){ox.font=f;ox.textAlign=al;ox.lineJoin='round';ox.lineWidth=4;ox.strokeStyle=hx(C.bg,.85*a);ox.strokeText(s,x,y);ox.fillStyle=hx(c,a);ox.fillText(s,x,y)}
+function overlay(){
+ ox.setTransform(sharp,0,0,sharp,0,0);ox.clearRect(0,0,CW,CH);const u=clamp(CH/900,.62,1.25), L=sel||hero, fs=s=>`${round(s*max(.85,u))}px ${FONT}`;
+ if(S.strip>0){                                            // two neighbouring paths and the strip they share
+  const a=S.strip,quad=(x0,x1)=>[[x0,-.9],[x1,-.9],[x1,.9],[x0,.9]].flatMap(([x,z],i,q)=>{const[xx,zz]=q[(i+1)%4];return Array.from({length:24},(_,k)=>pg(mix(x,xx,k/24),mix(z,zz,k/24)))});
+  path(quad(-EDGE,EDGE),1);ox.fillStyle=hx(C.ink3,.20*a);ox.fill();
+  for(const[x0,x1,c,s,x]of[[-.9,EDGE,C.read,'Landsat 7',-.6],[-EDGE,.9,C.own,'Landsat 8, a day apart',.6]]){path(quad(x0,x1),1);ox.setLineDash([]);ox.strokeStyle=hx(c,a);ox.lineWidth=2.2*u;ox.stroke();const p=pg(x,.9);halo(s,p[0],p[1]+34*u,c,'600 '+fs(15),'center',a)}}
+ if(S.satA>0){                                             // the satellite, and the strip of ground it is reading
+  const z=S.sat,y=.95,s=proj(0,y,z),g=Array.from({length:40},(_,k)=>{const x=mix(-.93,.93,k/39);return abs(z)<.93?pg(x,z):proj(x,0,z)});
+  if(abs(z)<1){path([s,...g],1);const gr=ox.createLinearGradient(0,s[1],0,g[20][1]);gr.addColorStop(0,hx(C.read,.30*S.satA));gr.addColorStop(1,hx(C.read,.05*S.satA));ox.fillStyle=gr;ox.fill();path(g);ox.strokeStyle=hx(C.read,S.satA);ox.lineWidth=2*u;ox.stroke()}
+  ox.save();ox.translate(s[0],s[1]);ox.rotate(-.12);ox.scale(u*1.15,u*1.15);ox.globalAlpha=S.satA;ox.fillStyle=hx(C.ink);ox.fillRect(-7,-11,14,22);ox.fillRect(-5,11,10,5);ox.fillStyle=hx(C.lake);for(const k of[0,1,2])ox.fillRect(10+k*15,-8,13.5,16);ox.fillStyle=hx(C.ink);ox.fillRect(7,-1,4,2);ox.restore()}
+ if(S.names>0)for(const q of[...lakes].sort((a,b)=>b.ha-a.ha).slice(0,7)){const p=proj(q.x,high(q.x,q.z),q.z);if(q!=L||cam.d>=2.4||mode=='story')halo(q.name,p[0],p[1]+mix(5,-11*u,S.poles),C.lake,'italic 600 '+fs(15),'center',S.names)}
+ const cell=abs(proj(L.x+U(CELL),high(L.x,L.z),L.z)[0]-proj(L.x,high(L.x,L.z),L.z)[0]), y0=high(L.x,L.z)+.001;
+ if(S.px>0)L.px.forEach((i,k)=>{                           // the pixels in the circle, each with its verdict so far
+  const x=X(i),z=Z(i),d=1/N*.94,q=[[-d,-d],[d,-d],[d,d],[-d,d]].map(([a,b])=>proj(x+a,y0,z+b)),a=S.px,v=L.why[k],out=v>=0&&S.chk>v+.15+.7*((k*37%49)/49),done=S.chk>=7;
+  path(q,1);if(out){ox.fillStyle=hx(C.ink3,.62*a);ox.fill();const m=proj(x,y0,z),r=cell*.2;ox.strokeStyle=hx(C.bg,.9*a);ox.lineWidth=max(1,cell*.06);ox.beginPath();ox.moveTo(m[0]-r,m[1]-r);ox.lineTo(m[0]+r,m[1]+r);ox.moveTo(m[0]+r,m[1]-r);ox.lineTo(m[0]-r,m[1]+r);ox.stroke()}
+  else{ox.fillStyle=hx(C.read,(done?.62:.16)*a);ox.fill();ox.strokeStyle=hx(C.read,.9*a);ox.lineWidth=1.2;ox.stroke()}});
+ if(S.grow>0&&S.grow<1.01&&S.circ<1){path(ringAt(L.x,L.z,L.far*S.grow),1);ox.strokeStyle=hx(C.read,1-S.circ);ox.lineWidth=2.4*u;ox.stroke();
+  if(S.grow>.985){const c=ringAt(L.x,L.z,L.far,160),t=c.reduce((b,_,i)=>{const a=i/160*2*PI,j=at(L.x+U(L.far+12)*cos(a),L.z+U(L.far+12)*sin(a));return sd[j]<b[0]?[sd[j],i]:b},[9,0])[1];path([proj(L.x,y0,L.z),c[t]]);ox.setLineDash([5,5]);ox.stroke();ox.setLineDash([]);const m=proj(L.x+U(L.far*.5)*cos(t/160*2*PI),y0,L.z+U(L.far*.5)*sin(t/160*2*PI));halo(round(L.far/10)*10+' m to shore',m[0]+10,m[1]-8,C.read,'600 '+fs(15),'left',1-S.circ)}}
+ if(S.circ>0){path(ringAt(L.x,L.z,CIRC),1);ox.setLineDash([7*u,6*u]);ox.strokeStyle=hx(C.read,S.circ);ox.lineWidth=2.4*u;ox.stroke();ox.setLineDash([]);if(S.px<.9||S.chk==0){const p=ringAt(L.x,L.z,CIRC,8)[0];halo('120 m',p[0]+8,p[1]+5,C.read,'600 '+fs(15),'left',S.circ*(mode=='story'?1:0))}}
+ if(S.poles>0)for(const q of lakes){const p=proj(q.x,high(q.x,q.z),q.z),r=clamp(26/p[2],3.4,7)*u*1.15,ok=q.k>=8,v=S.verdict;if(q==L&&S.pole)continue;
+  if(v>0&&!ok){ox.strokeStyle=hx(C.ink3,S.poles);ox.lineWidth=1.8;const e=r*.62;ox.beginPath();ox.moveTo(p[0]-e,p[1]-e);ox.lineTo(p[0]+e,p[1]+e);ox.moveTo(p[0]+e,p[1]-e);ox.lineTo(p[0]-e,p[1]+e);ox.stroke()}
+  else{diamond(p[0],p[1],r);ox.fillStyle=hx(C.read,S.poles);ox.fill();ox.strokeStyle=hx(C.bg,S.poles);ox.lineWidth=1;ox.stroke()}}
+ if(S.sites>0){
+  for(const s of sites){const gone=s.see?0:S.dim,k=s.see?S.join:0,x=mix(s.x,s.to?s.to.x:s.x,k),z=mix(s.z,s.to?s.to.z:s.z,k),p=proj(x,high(x,z)+.001,z),a=S.sites*(1-gone*.72);if(k>=1&&s.to!=s)continue;
+   if(!s.see){ox.beginPath();ox.arc(p[0],p[1],3.4*u*(1-.25*gone),0,7);ox.strokeStyle=hx(C.ink3,a);ox.lineWidth=1.4;ox.stroke()}
+   else if(k<1){ox.beginPath();ox.arc(p[0],p[1],3.6*u,0,7);ox.fillStyle=hx(blend(C.ink2,C.read,S.dim),a);ox.fill();ox.strokeStyle=hx(C.bg,a);ox.lineWidth=.8;ox.stroke()}}
+  if(S.join>=1)for(const g of groups){const p=pg(g.at.x,g.at.z);diamond(p[0],p[1],5.6*u);ox.fillStyle=hx(C.read,S.sites);ox.fill();ox.strokeStyle=hx(C.bg,S.sites);ox.lineWidth=1;ox.stroke();
+   if(g.list.length>3){path(ringAt(g.at.x,g.at.z,SITEC,40),1);ox.setLineDash([4,4]);ox.strokeStyle=hx(C.read,S.sites*.8);ox.lineWidth=1.3;ox.stroke();ox.setLineDash([])}}}
+ if(S.pole>0){const p=proj(L.x,y0,L.z),r=9*u*(S.px>.5&&S.chk<7?.75:1)*S.pole;diamond(p[0],p[1],r);ox.fillStyle=hx(mode=='explore'&&L.k<8?C.ink2:C.read);ox.fill();ox.strokeStyle=hx(C.bg);ox.lineWidth=1.6;ox.stroke()}
+ if(mode=='explore'&&cam.d<2.4){const p=ringAt(L.x,L.z,max(L.far,CIRC)+60,8)[6],q=pg(L.x,L.z);halo(L.name,q[0],min(p[1],q[1]-22)-6,C.lake,'italic 600 '+fs(17),'center')}}
+
+/* ---------- 5. FIGURES: drawn the way the bookdown draws them, white panel and grey grid ---------- */
+const fig=$('#fig'), g2=fig.getContext('2d');let fw_=0,fh_=0,F=15,pan='',panA=0;
+const T=(s,x,y,o={})=>{g2.font=`${o.i?'italic ':''}${o.b?600:400} ${(o.s||1)*F}px ${FONT}`;g2.textAlign=o.al||'left';g2.textBaseline=o.base||'alphabetic';if(o.k){g2.lineJoin='round';g2.lineWidth=5;g2.strokeStyle=hx(C.panel,.92*(o.a??1));g2.strokeText(s,x,y)}g2.fillStyle=hx(o.c||C.ink2,o.a??1);g2.fillText(s,x,y);return g2.measureText(s).width};
+const wide=(s,o={})=>{g2.font=`${o.b?600:400} ${(o.s||1)*F}px ${FONT}`;return g2.measureText(s).width};
+const bar=(x,y,w,hh,c,a=1)=>{g2.fillStyle=hx(c,a);g2.fillRect(x,y,w,hh)};
+const dot=(x,y,r,c,a=1,full=1)=>{g2.beginPath();g2.arc(x,y,r,0,7);if(full){g2.fillStyle=hx(c,a);g2.fill()}else{g2.strokeStyle=hx(c,a);g2.lineWidth=1.3;g2.stroke()}};
+const seg=(x0,y0,x1,y1,c,w=1,a=1,dash)=>{g2.beginPath();g2.moveTo(x0,y0);g2.lineTo(x1,y1);g2.strokeStyle=hx(c,a);g2.lineWidth=w;g2.setLineDash(dash||[]);g2.stroke();g2.setLineDash([])};
+function plot(x,y,w,hh,xr,yr,xt,yt,o={}){                  // theme_bw
+ const px=v=>x+(v-xr[0])/(xr[1]-xr[0])*w,py=v=>y+hh-(v-yr[0])/(yr[1]-yr[0])*hh;bar(x,y,w,hh,C.panel);
+ for(const v of xt){seg(px(v),y,px(v),y+hh,C.ink3,1,.18);T(o.xf?o.xf(v):v,px(v),y+hh+F*1.2,{al:'center',c:C.ink3,s:.88})}
+ for(const v of yt){seg(x,py(v),x+w,py(v),C.ink3,1,.18);T(o.yf?o.yf(v):v,x-6,py(v)+F*.32,{al:'right',c:C.ink3,s:.88})}
+ g2.strokeStyle=hx(C.ink3,.7);g2.lineWidth=1;g2.strokeRect(x,y,w,hh);return{px,py}}
+const P_={};
+P_.size=(W,H)=>{const rows=[['LimnoSat-US','10 hectares or larger, lower 48 states',56792,C.ink3],['lakeSR','1 hectare or larger, all states and territories',1102446,C.read]],gap=min(H*.36,F*7.5);let y=max(F*1.4,(H-2*gap)/2);
+ for(const[a,b,v,c]of rows){const k=S.f1;T(a,0,y,{b:1,c:C.ink,s:1.15});T(b,0,y+F*1.35,{c:C.ink3,s:.95});bar(0,y+F*2,W,F*1.5,C.ink3,.12);bar(0,y+F*2,W*v/1102446*k,F*1.5,c);T(num(v)+' lakes',v<3e5?W*v/1102446+8:W-8,y+F*3.12,{b:1,al:v<3e5?'left':'right',c:v<3e5?C.ink2:C.bg,a:ss(.6,1,k)});y+=gap}};
+P_.miss=(W,H)=>{const x0=F*5.4,hh=min(H-F*5,F*15),y0=(H-hh)/2-F,{px}=plot(x0,y0,W-x0-6,hh,[1981,2028],[0,1],[1990,2000,2010,2020],[]),yr=d=>1970+d/365.2425;
+ MISS.forEach((m,i)=>{const y=y0+hh*(i+.5)/5,a=px(yr(m.a)),b=px(yr(m.b)),e=min(b,mix(px(1981),px(2028),S.life));T('Landsat '+m.n,x0-8,y+F*.35,{al:'right',c:C.ink,b:1,s:.95});if(e>a)bar(a,y-F*.55,e-a,F*1.1,C.ink2)});
+ T('Dates that lakeSR uses',x0,y0+hh+F*2.8,{c:C.ink3,s:.95})};
+P_.bands=(W,H)=>{const L=hero,x0=F*2.9,hh=min(H-F*7,F*18),y0=(H-hh)/2-F*1.2,w=W-x0-4,cw=w/7,{py}=plot(x0,y0,w,hh,[0,7],[0,.08],[],[0,.02,.04,.06,.08],{yf:v=>v?v.toFixed(2):'0'}),
+  nm=['Blue','Green','Red','NIR','SWIR1','SWIR2','Temp'],q=gen(seed+77),kt=v=>(v-263.15)/30*.08,temp=k=>276.9+k;
+ seg(x0+cw*6,y0,x0+cw*6,y0+hh,C.ink3,1,.6);T(F<13||cw<44?'Light reflected':'Share of light reflected',x0,y0-F*.7,{c:C.ink3,s:.95});T((W<420?'':'water ')+'°C',x0+w,y0-F*.7,{c:C.ink3,s:.95,al:'right'});
+ L.px.forEach((_,k)=>{const ok=L.why[k]<0,show=k==24?1:S.med>0;for(let b=0;b<7;b++){const e=gauss(q),j=q()-.5;if(!show||S.med>0&&!ok)continue;const v=b<6?L.base[b]*(1+.16*e):kt(temp(.5*e)),one=S.med>0?0:1;
+   const x=x0+cw*(b+.5)+(one?0:j*cw*.5);dot(x,py(v),one?F*.36:F*.22,one?C.ink2:C.read,one?1:.42*ss(0,.4,S.med))}});
+ if(S.med>.4)for(let b=0;b<7;b++){const v=b<6?L.base[b]:kt(temp(0));seg(x0+cw*(b+.14),py(v),x0+cw*(b+.86),py(v),C.read,3.4,ss(.4,.8,S.med));T(b<6?v.toFixed(3):(temp(0)-273.15).toFixed(0)+'°',x0+cw*(b+.5),py(v*(b<6?1.32:1.04))-F*.8,{al:'center',b:1,c:C.read,s:.95,k:1,a:ss(.6,1,S.med)})}
+ nm.forEach((s,b)=>T(s,x0+cw*(b+.5),y0+hh+F*1.3,{al:'center',b:1,c:C.ink,s:min(1,cw/F/3.5)}));
+ const br=(a,b,s)=>{const y=y0+hh+F*2;seg(x0+cw*(a+.1),y,x0+cw*(b-.1),y,C.ink3,1);T(s,x0+cw*(a+b)/2,y+F*1.2,{al:'center',c:C.ink3,s:.92})};br(0,3,'we can see');br(3,6,'infrared');br(6,7,'heat')};
+P_.sites=(W,H)=>{const r=[['Places people sample water',1291872,C.ink2,S.f1],['Water that Landsat can see there',421075,C.read,S.f2],['After close neighbors share',246112,C.read,S.f3]],gap=min(H*.28,F*5.8);let y=max(F*1.4,(H-3*gap)/2);
+ for(const[a,v,c,k]of r){T(a,0,y,{b:1,c:C.ink,a:.25+.75*ss(0,.2,k),s:1.05});bar(0,y+F*.7,W,F*1.5,C.ink3,.12);bar(0,y+F*.7,W*v/1291872*k,F*1.5,c);const o=v>9e5;T(num(v),o?W-8:W*v/1291872+8,y+F*1.82,{b:1,al:o?'right':'left',c:o?C.bg:C.ink2,a:ss(.6,1,k)});y+=gap}};
+function tally(L,x,y,W,gap,chk){const r=min(F*.34,(W-F*8.6-F*1.8)/49/2.05),dx=r*2.05,nmW=F*7.6;let left=L.px.length;
+ WHY.forEach((s,i)=>{const c=L.why.filter(v=>v==i).length,on=ss(i,i+1,chk),m=round(c*on);left-=m;const yy=y+i*gap;T(s[0].toUpperCase()+s.slice(1),x,yy,{c:C.ink2,a:.3+.7*ss(i,i+.3,chk)});T(m,x+nmW+F*1.2,yy,{al:'right',b:1,c:C.ink2,a:chk>i?1:.0});for(let k=0;k<m;k++)bar(x+nmW+F*1.9+k*dx,yy-F*.62,dx*.82,F*.72,C.ink3,.75)});
+ const yy=y+7*gap+F*.5;seg(x,yy-gap*.72,x+W,yy-gap*.72,C.ink3,1,.5);T(chk>=7?'Pixels kept':'Pixels left',x,yy,{b:1,c:C.ink});T(left,x+nmW+F*1.2,yy,{al:'right',b:1,c:C.read});for(let k=0;k<left;k++)bar(x+nmW+F*1.9+k*dx,yy-F*.66,dx*.82,F*.8,C.read);return yy}
+P_.tally=(W,H)=>{const gap=min(H/9.6,F*2.1),y=max(F*1.6,(H-gap*8.2)/2);T(`The ${hero.px.length} pixels in the circle`,0,y,{c:C.ink3});tally(hero,0,y+gap*1.15,W,gap,S.chk)};
+P_.half=(W,H)=>{const d=[[4,1.049754,.446517],[5,108.753485,53.914881],[7,101.469754,50.725065],[8,61.182898,29.225529],[9,21.555781,10.260806]],x0=F*5.4,gap=min(H/6.6,F*3.2),y0=max(F*1.5,(H-gap*6)/2);
+ T('Lake readings, in millions',0,y0,{c:C.ink3});d.forEach(([m,a,b],i)=>{const y=y0+gap*(i+.62),w=W-x0-F*5;T('Landsat '+m,x0-8,y+F*.95,{al:'right',b:1,c:C.ink,s:.95});bar(x0,y,w*a/108.753485*S.half,F*1.4,C.ink3,.35);bar(x0,y,w*b/108.753485*S.med,F*1.4,C.read);
+  T((m==4?b.toFixed(1):b.toFixed(0))+' of '+(m==4?a.toFixed(1):a.toFixed(0)),max(x0+w*a/108.753485+6,0),y+F*1.02,{c:C.ink2,s:.9,a:S.med})});
+ const y=y0+gap*5.75+F*.5;bar(0,y-F*.7,F*.8,F*.8,C.read);let x=F*1.2+T('kept',F*1.2,y,{c:C.ink2})+F*1.2;bar(x,y-F*.7,F*.8,F*.8,C.ink3,.35);T('not kept',x+F*1.2,y,{c:C.ink2})};
+const NICE=(a,b)=>{const s=10**floor(log10(b-a)),k=[.1,.2,.5,1].map(v=>v*s).find(v=>(b-a)/v<=5.2)||s,o=[];for(let v=ceil(a/k-1e-6)*k;v<=b+k*1e-6;v+=k)o.push(+v.toFixed(6));return o};
+const span=(b)=>{const v=[];for(const r of rec)if(r.ok){const c=HAND[MISS[r.s].key+'>7'];v.push(r.v[b]);if(c)v.push(c[b][0]+c[b][1]*r.v[b])}v.sort((a,c)=>a-c);const a=v[floor(v.length*.004)]||0,z=v[floor(v.length*.996)]||.1,p=(z-a)*.1;return[b<6?max(0,a-p):a-p,z+p]};
+function record(x,y,W,H,b,k){const x0=x+F*(b<6?3.2:2.4),yr=span(b),un=b<6?v=>v==0?'0':v.toFixed(yr[1]<.03?3:2):v=>round(v-273.15),yt=b<6?NICE(...yr):[0,10,20,30].map(v=>v+273.15).filter(v=>v>yr[0]&&v<yr[1]),yrs=W<360?[1990,2005,2020]:[1990,2000,2010,2020],
+  {px,py}=plot(x0,y,W-x0+x-2,H,[1982,2027.5],yr,yrs,yt,{yf:un});
+ g2.save();g2.beginPath();g2.rect(x0,y,W-x0+x-2,H);g2.clip();const lim=1982+46*S.show,avg=[[],[]];
+ for(const r of rec){if(!r.ok||r.yr>lim)continue;const c=HAND[MISS[r.s].key+'>7'],v=c?mix(r.v[b],c[b][0]+c[b][1]*r.v[b],k):r.v[b],late=r.s>2;avg[+late].push(v);const own=c&&k<1;dot(px(r.yr),py(v),max(1.5,F*.135),own?blend(late?C.own:C.read,C.read,late?k:1):C.read,own&&late?.55:.42,1)}
+ if(S.step>0)seg(px(2013.11),y,px(2013.11),y+H,C.ink,1.4,S.step,[5,4]);
+ if(S.means>0){const med=a=>{a.sort((p,q)=>p-q);return a[a.length>>1]};[[avg[0],1984.5,2019.9,C.read],[avg[1],2013.2,2026.8,blend(C.own,C.read,k)]].forEach(([a,p,q,c])=>{if(a.length>5){const v=py(med(a));seg(px(p),v,px(q),v,C.panel,6,S.means);seg(px(p),v,px(q),v,c,3,S.means)}})}
+ g2.restore();
+ if(S.step>0)T('Landsat 8 arrives',px(2013.11)-6,y+F*1.3,{al:'right',c:C.ink,b:1,k:1,s:.95,a:S.step});return{px,py}}
+const key=(x,y,k,W)=>{dot(x+5,y-F*.32,F*.28,C.read);let q=x+F*1.1;if(k<1){q+=T('Landsat 5 and 7',q,y,{c:C.ink2,s:.95})+F*1.2;dot(q,y-F*.32,F*.28,C.own,1-k);T('Landsat 8 and 9',q+F*.7,y,{c:C.ink2,s:.95,a:1-k})}else T('All on the Landsat 7 scale',q,y,{c:C.ink2,s:.95})};
+P_.record=(W,H)=>{const hh=min(H-F*6.4,F*20),y=(H-hh)/2+F*.2;T(`${hero.name}, blue light reflected`,0,y-F*.9,{c:C.ink3});record(0,y,W,hh,0,S.hand);key(F*3.2,y+hh+F*2.9,S.hand,W)};
+P_.pairs=(W,H)=>{const x0=F*3.4,s=min(W-x0-F*1.6,H-F*6),y=(H-s-F*3)/2+F*.6,xr=[0,.12],t=[0,.04,.08,.12],{px,py}=plot(x0,y,s,s,xr,xr,t,t,{xf:v=>v||'0',yf:v=>v||'0'});T('Landsat 7, blue light',x0,y-F*.7,{c:C.read,b:1,s:.95});T('Landsat 8, a day apart',x0+s,y+s+F*2.6,{c:C.own,b:1,al:'right',s:.95});
+ g2.save();g2.beginPath();g2.rect(x0,y,s,s);g2.clip();seg(px(0),py(0),px(.12),py(.12),C.ink3,1.4,.8,[5,5]);const m=pairs.length*S.pairs;pairs.forEach((p,i)=>{if((i*97%pairs.length)<m)dot(px(p.x[0]),py(p.y[0]),F*.2,C.ink2,.38)});
+ const[c,k]=HAND['8>7'][0];if(S.fit>0)seg(px(0),py(c),px(.12*S.fit),py(c+k*.12*S.fit),C.read,3.4);g2.restore();
+ T('same reading',px(.118),py(.118)+F*2.4,{al:'right',c:C.ink3,s:.92,k:1});T('lakeSR’s line',px(.058),py(c+k*.058)-F*2.6,{al:'right',b:1,k:1,c:C.read,a:ss(.8,1,S.fit)})};
+P_.explore=(W,H)=>{const L=sel||hero,b=band,k=S.hand,low=F*6.4,hh=H-low-F*4.4,y=F*1.7;                        // the record above, this pass below
+ const nOk=rec.reduce((a,r)=>a+r.ok,0);T(L.name,0,F*.9,{b:1,i:1,c:C.lake,s:1.08});T(`${L.ha<10?L.ha.toFixed(1):round(L.ha)} ha · ${num(nOk)} of ${num(rec.length)} passes kept`,W,F*.9,{al:'right',c:C.ink3,s:.95});
+ if(nOk<5){bar(0,y,W,hh,C.panel);T('Never 8 good pixels: too little',W/2,y+hh/2-F*.3,{al:'center',c:C.ink2});T('open water for a record.',W/2,y+hh/2+F*1.1,{al:'center',c:C.ink2})}else{record(0,y,W,hh,b,k);key(F*3.2,y+hh+F*2.5,k,W)}
+ const z=H-low+F*1.6,r=min(F,W/49/1.0),why_=WHY.map((s,i)=>[L.why.filter(v=>v==i).length,s]).filter(v=>v[0]);T('This pass',0,z,{b:1,c:C.ink});T(L.k>=8?'one reading':'no reading, 8 needed',W,z,{al:'right',b:1,c:L.k>=8?C.read:C.ink2});
+ [...L.why].sort((a,b)=>a-b).forEach((v,i)=>bar(i*W/49,z+F*.6,W/49*.84,F*1.1,v<0?C.read:C.ink3,v<0?1:.6));
+ let x=T(`${L.k} kept`,0,z+F*3,{c:C.read,b:1,s:.95})+F*.9,yy=z+F*3;for(const[c,s]of why_){const q=`${c} ${s}`;if(x+wide(q,{s:.95})>W){x=0;yy+=F*1.35}x+=T(q,x,yy,{c:C.ink2,s:.95})+F*.9}};
+P_.shape=(W,H)=>{const pick_=[hero,...[...lakes].filter(l=>l!=hero&&l.ha>12&&l.ha<120).sort((a,b)=>a.far/sqrt(a.ha)-b.far/sqrt(b.ha)).slice(0,3)],cw=W/2,ch=min((H-F*2)/2,cw*.95),y0=(H-ch*2)/2+F*.6;
+ pick_.forEach((L,q)=>{let x0=N,x1=0,z0=N,z1=0;for(const i of L.cells){const x=i%N,z=floor(i/N);x0=min(x0,x);x1=max(x1,x);z0=min(z0,z);z1=max(z1,z)}
+  const s=min(cw*.82/(x1-x0+1),ch*.70/(z1-z0+1)),ax=cw*(q%2)+(cw-(x1-x0+1)*s)/2,ay=y0+ch*(q>>1)+(ch*.86-(z1-z0+1)*s)/2,k=q?S.f1:S.grow>.98||S.circ>0?1:0;
+  for(const i of L.cells){const x=ax+(i%N-x0)*s,z=ay+(floor(i/N)-z0)*s,rimy=nb.slice(0,4).some(d=>lk[i+d]!=L.id);bar(x,z,s+.5,s+.5,rimy?C.lake:C.drop,rimy?.85:1)}
+  const cx=ax+(L.pole%N-x0+.5)*s,cz=ay+(floor(L.pole/N)-z0+.5)*s;if(k>0){dot(cx,cz,L.far/CELL*s,C.read,k,0);g2.beginPath();const r=F*.42*k;g2.moveTo(cx,cz-r);g2.lineTo(cx+r,cz);g2.lineTo(cx,cz+r);g2.lineTo(cx-r,cz);g2.closePath();g2.fillStyle=hx(C.read);g2.fill()}
+  T(L.name,cw*(q%2)+cw/2,y0+ch*((q>>1)+1)-F*.5,{al:'center',i:1,b:1,c:C.lake,s:.95})})};
+function figure(){
+ const r=fig.getBoundingClientRect(),k=min(devicePixelRatio||1,2);if(fig.width!=(r.width*k|0)||fig.height!=(r.height*k|0)){fig.width=r.width*k|0;fig.height=r.height*k|0}
+ fw_=r.width;fh_=r.height;F=clamp(min(fw_/31,fh_/27),10.5,19);g2.setTransform(k,0,0,k,0,0);g2.clearRect(0,0,fw_,fh_);if(pan&&panA>0&&fh_>60){g2.globalAlpha=panA;P_[pan](fw_,fh_);g2.globalAlpha=1}}
+const ALT={size:'Two bars: 56,792 lakes in LimnoSat-US, 1,102,446 in lakeSR',miss:'The years each Landsat satellite is used',bands:'Reflected light in six bands, and temperature',sites:'1,291,872 sampling places, 421,075 visible, 246,112 after sharing',shape:'Four invented lakes, each with the largest circle that fits inside it, and the point at its center',tally:'How many of the pixels in the circle fail each check',half:'Readings kept, satellite by satellite',record:'One lake’s blue light since 1984',pairs:'Landsat 7 against Landsat 8 for the same lakes a day apart',explore:'The record of the lake you chose, and what this pass saw there'};
+
+/* ---------- 6. THE STORY: everything is a function of t ---------- */
+const END=162, beats=[                                     // [until, line, smaller line]
+ [8,'1,102,446 lakes, read from space.','That is lakeSR. This lake district is invented, to show how it works.'],
+ [17,'It goes down to very small lakes.','One hectare, about two football fields. LimnoSat-US, before it, stopped at ten.'],
+ [27,'The pictures go back to 1982.','They come from five Landsat satellites, one after another. Landsat 6 never reached orbit.'],
+ [36,'Each picture is a grid of 30-meter pixels.','A pixel holds six colors of light, three of them invisible to us, and a temperature.'],
+ [46,'lakeSR reads each lake at one point.','The spot farthest from shore: its pole of inaccessibility.'],
+ [54,'Around it goes a circle, 120 meters out.','About 50 pixels, as far as possible from mud, weeds and beach.'],
+ [63,'A second dataset, siteSR, goes where people sample.','1,291,872 places. A satellite can see water at 421,075 of them.'],
+ [71,'Close neighbors share one reading.','Within about 79 meters, on the same water. That leaves 246,112 places to read.'],
+ [80,'Then a picture comes in, and not all of it is lake.','Clouds and their shadows go first. Then snow, ice and the shadows of hills.'],
+ [89,'Every pixel has to pass as open water.','Shore, plants, haze and sun glint are dropped too.'],
+ [97,'What is left becomes one number per color.','The median: the middle value of the pixels that passed.'],
+ [107,'About half of all readings are kept.','144.6 of 294.0 million. Most of the rest had fewer than 8 good pixels.'],
+ [116,'String them together, and a lake has a history.','One invented lake, in blue light. Each dot is one pass.'],
+ [126,'In 2013 the lake seems to turn darker.','It didn’t. Landsat 8 arrived, and it reads the same water darker than Landsat 7.'],
+ [136,'So find lakes that both saw, one day apart.','Neighboring paths overlap. lakeSR has 2,901,579 such pairs for these two satellites.'],
+ [144,'One line through the pairs translates between them.','lakeSR calls this an intermission handoff.'],
+ [154,'Now it is one record.','Without the handoff, a change of satellite looks like a change in the lake.'],
+ [END,'Water is still hard to read from space.','It is dark, and the correction for air was built for land. So check hard, and always hand off.']];
+const CHAP=[['Lakes',0,'s1'],['Satellites',17,'s2'],['One point',36,'s3'],['Field sites',54,'s4'],['Pixels',71,'s5'],['Records',97,'s6'],['Handoff',116,'s7'],['Using it',154,'s8']];
+const shots=[ // t, azimuth, elevation, distance, how far to lean toward the story's lake
+ [0,-.42,.62,4.5,0],[8,-.20,.80,4.2,0],[17,0,.95,4.1,0],[27,.14,.86,4.2,0],[31,.10,1.05,.62,1],[36,.04,1.12,.40,1],[46,0,1.18,.35,1],[54,0,1.22,.30,1],[58,.10,1.12,1.75,.8],[71,.24,1.10,1.60,.8],[74,.05,1.28,.30,1],[97,0,1.30,.29,1],[101,.12,1.0,4.1,0],[107,.20,.96,4.1,0],[111,.16,.95,1.3,1],[126,.02,.98,1.15,1],[129,0,.98,4.6,0],[144,-.06,.95,4.6,0],[148,.06,.92,1.2,1],[154,.10,.90,1.1,1],[162,.36,.78,4.5,0]];
+const acts=[[8,''],[17,'size'],[27,'miss'],[36,'bands'],[36.01,''],[54,'shape'],[71,'sites'],[89,'tally'],[97,'bands'],[107,'half'],[126,'record'],[144,'pairs'],[1e9,'record']];
+function story(t){
+ const s=beats.find(b=>t<b[0])||beats[beats.length-1];say(s[1],s[2]);
+ const on=(a,b,c=1e9,d=1e9)=>ss(a,b,t)*(1-ss(c,d,t));Object.assign(S,ZERO);sel=hero;band=0;
+ S.names=on(2,3.5,9,10)+on(155,157);
+ S.fine=1.0*on(8.6,9.4,12.2,15);S.f1=t<17?on(9,13):t<54?on(44,45.5):on(55,56.6);S.poles=on(98,99.5,107.5,109)+on(155,157);
+ S.life=(t-18)/8;const go=(t-18.2)%4.2;S.sat=mix(-1.3,1.3,go/4.2);S.satA=t>18.2&&t<26.6?ss(0,.4,go)*(1-ss(3.8,4.2,go)):0;
+ S.grid=on(30,32,36.5,38)*.8+on(47,48.5,54,55)*.5+on(72.5,73.5,97,98)*.5;
+ S.pole=on(43,44,54.2,55)+on(72.5,73.5,98,99.5)+on(109,110.5,126.5,127.5)+on(147,148.5,154.5,156);S.grow=t>37.5&&t<47?ss(37.5,43,t):0;S.circ=on(46.2,47.4,54.2,55)+on(72.5,73.5,97.5,98.5);S.px=on(48.5,50,54,55)+on(73,74,97,98);
+ S.sites=on(56,57.5,70.5,71.8);S.dim=on(58.5,60);S.f2=on(59,60.8);S.join=on(64,67);S.f3=on(66,68);
+ S.sheet=on(71.5,73,107,109);S.chk=t<74?0:t<80?mix(0,4,(t-74)/5.4)-(t>79.4?4*(t-79.4)/5.4:0):4+3*clamp((t-81)/5.4);if(t>79.4&&t<81)S.chk=4;
+ S.med=t<98?on(89.6,92.5):on(101,103.5);S.verdict=on(99,100,108,109);S.half=on(98,101);
+ S.show=clamp((t-108)/6);S.step=on(117,118,145,147);S.means=on(118.5,120);S.hand=on(146,149.5);
+ S.strip=on(128,129.5,143.5,145);S.pairs=clamp((t-129.5)/4.5);S.fit=ss(137,139.5,t);
+ const i=acts.findIndex(a=>t<a[0]),a0=i?acts[i-1][0]:0;pan=acts[i][1];panA=min(i?ss(a0+.5,a0+1.3,t):1,acts[i][0]>1e8?1:1-ss(acts[i][0]-.4,acts[i][0],t));fig.setAttribute('aria-label',ALT[pan]||'');
+ let j=0;while(j<shots.length-2&&t>shots[j+1][0])j++;const a=shots[j],b=shots[j+1],k=ss(a[0],b[0],t),[az,el,d,l]=[1,2,3,4].map(q=>q==3?exp(mix(Math.log(a[3]),Math.log(b[3]),k)):mix(a[q],b[q],k));
+ Object.assign(cam,{az,el,d,x:hero.x*l,y:mix(-.10,high(hero.x,hero.z),l),z:hero.z*l})}
+
+/* ---------- 7. WORDS AND HANDS ---------- */
+let mode='story', t=0, playing=true, shown='', aimAt=null, passN=0;
+function say(a,b){const k=a+'|'+b;if(k==shown)return;const first=!shown;shown=k;const w=$('#words'),put=()=>{if(shown==k){$('h1').textContent=a;$('#words p').textContent=b;w.style.opacity=1}};
+ if(frozen||first||mode!='story')put();else{w.style.opacity=0;setTimeout(put,380)}}
+function btn(){$('#play').textContent=mode=='explore'?'Play the story':playing?'Pause':'Play';document.querySelectorAll('#chap button').forEach((b,i)=>b.classList.toggle('on',i==chapter()))}
+const chapter=()=>mode=='explore'?7:CHAP.reduce((a,c,i)=>t>=c[1]?i:a,0);
+$('#chap').innerHTML=CHAP.map(c=>`<button>${c[0]}</button>`).join('');
+document.querySelectorAll('#chap button').forEach((b,i)=>b.onclick=()=>{t=CHAP[i][1]+(i?.02:0);home();playing=!still;if(still)t=min(END,(CHAP[i+1]||[0,END])[1]-.6);btn()});
+function home(){if(mode=='explore'){mode='story';document.body.classList.remove('explore');rec=stack(hero);passN=0;expose(teach())}}
+const tip=()=>say('Your turn.','Tap a lake to read it. Change the band or the scale. Send another pass over.');
+function explore(){if(mode=='explore')return;const was=t;mode='explore';playing=false;document.body.classList.add('explore');sel=hero;const hand=was>146||was<1?1:0;
+ Object.assign(S,ZERO,{names:1,poles:1,verdict:1,pole:1,circ:1,px:1,chk:7,sheet:1,show:1,hand,goal:hand,med:1,half:1});pan='explore';panA=1;fig.setAttribute('aria-label',ALT.explore);tip();marks();btn()}
+$('#bands').insertAdjacentHTML('beforeend',BAND.map((b,i)=>`<button>${b}</button>`).join(''));$('#scales').insertAdjacentHTML('beforeend','<button>Each satellite’s own</button><button>Handed off</button>');
+const marks=()=>{document.querySelectorAll('#bands button').forEach((b,i)=>b.setAttribute('aria-pressed',i==band));document.querySelectorAll('#scales button').forEach((b,i)=>b.setAttribute('aria-pressed',i==S.goal))};
+document.querySelectorAll('#bands button').forEach((b,i)=>b.onclick=()=>{band=i;marks()});document.querySelectorAll('#scales button').forEach((b,i)=>b.onclick=()=>{S.goal=i;marks()});
+function choose(L){explore();sel=L;rec=stack(L);const nOk=L.k>=8;say(nOk?`This pass gives ${L.name} a reading.`:`No reading for ${L.name} this time.`,`${L.k} of ${L.px.length} pixels passed. lakeSR asks for at least 8.`);aimAt={x:L.x,z:L.z,y:high(L.x,L.z),d:clamp(U(max(L.far,CIRC))*5.2*2,.30,1.4),el:1.1}}
+function wideView(){aimAt={x:0,z:0,y:-.10,d:4.4,el:.9}}
+$('#pass').onclick=()=>{explore();const r=gen(seed*91+(++passN)*7001),doy=15+r()*335,w=weather(r,0,2020+doy/365,doy);expose(w);const got=lakes.filter(l=>l.k>=8).length,mo=new Date(2021,0,doy).toLocaleString('en-US',{month:'long'});S.sheet=still?1:0;
+ say(w.ice?`A pass in ${mo}: snow and ice.`:`A pass in ${mo}: ${got} of ${lakes.length} lakes get a reading.`,w.ice?'Every pixel is dropped. Most winters go unread here.':'Diamonds were read. Crosses had fewer than 8 good pixels.');if(cam.d<2&&!touches.size)wideView()};
+$('#fresh').onclick=()=>{begin(1+floor(Math.random()*99999));if(mode=='explore'){sel=hero;wideView();tip()}};
+$('#play').onclick=()=>{if(mode=='explore'){t=0;home();playing=true}else if(t>=END){t=0;playing=true}else playing=!playing;btn()};
+const dlg=$('dialog');let held=false;
+$('#more').onclick=()=>{held=playing;playing=false;btn();dlg.showModal();const s=$('#'+CHAP[chapter()][2]);dlg.scrollTop=max(0,s.offsetTop-52)};
+$('#close').onclick=()=>dlg.close();dlg.onclose=()=>{if(held&&mode=='story'){playing=true;btn()}};dlg.onclick=e=>{if(e.target==dlg)dlg.close()};
+addEventListener('keydown',e=>{if(dlg.open)return;if(e.key==' '&&e.target.tagName!='BUTTON'){e.preventDefault();$('#play').click()}
+ if(mode=='story'&&(e.key=='ArrowRight'||e.key=='ArrowLeft')){const i=beats.findIndex(b=>t<b[0]),q=e.key=='ArrowRight'?(beats[i]||[END])[0]:(i>1?beats[i-2][0]:0);t=min(END,q+.02);btn()}});
+const touches=new Map();let moved=0,pinch=0,vaz=0;
+cvs.onpointerdown=e=>{touches.set(e.pointerId,[e.clientX,e.clientY]);cvs.setPointerCapture(e.pointerId);if(touches.size==1)moved=0;pinch=0;vaz=0};
+cvs.onpointermove=e=>{const p=touches.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];touches.set(e.pointerId,[e.clientX,e.clientY]);moved+=abs(dx)+abs(dy);if(moved<6)return;explore();aimAt=null;
+ if(touches.size==2){const[a,b]=[...touches.values()],w=hypot(a[0]-b[0],a[1]-b[1]);if(pinch)cam.d=clamp(cam.d*pinch/w,.25,6);pinch=w}else{vaz=-dx*.006;cam.az+=vaz;cam.el=clamp(cam.el+dy*.005,.2,1.5)}};
+cvs.onpointerup=cvs.onpointercancel=e=>{touches.delete(e.pointerId);if(e.type!='pointerup'||moved>=6||!fw)return;const p=pick(e.clientX,e.clientY);if(!p)return;
+ const L=lakes.reduce((b,q)=>{const d=max(0,hypot(q.x-p[0],q.z-p[1])-U(q.far));return d<b[0]?[d,q]:b},[.07,null]);const id=lk[at(p[0],p[1])],q=id>=0?lakes[id]:L[1];if(q)choose(q);else if(mode=='explore'){wideView();tip()}};
+cvs.addEventListener('wheel',e=>{e.preventDefault();explore();aimAt=null;cam.d=clamp(cam.d*exp(e.deltaY*.0012),.25,6)},{passive:false});
+
+/* ---------- 8. TIME ---------- */
+function begin(s){let k=0;do{birth(s+1000*k)}while(hero.poor&&++k<6);sel=hero;upload();match();rec=stack(hero);passN=0;expose(teach())}
+let last=0,slow=0,frames=0,ms=0;const stat=window.stat={get fits(){return fits},get lakes(){return lakes},get groups(){return groups},get sites(){return sites},get pairs(){return pairs},get hero(){return hero},get rec(){return rec},get t(){return t},set t(v){t=v},S,cam};
+function act(dt){
+ if(mode=='story'){const c=chapter();if(playing)t+=dt;if(t>=END&&!frozen){t=END;story(t);explore();return}story(t);if(chapter()!=c)btn()}
+ else{S.hand=still||abs(S.goal-S.hand)<.004?S.goal:S.hand+(S.goal-S.hand)*(1-exp(-dt*5));S.sheet=min(1,S.sheet+dt*1.2);
+  const near=1-ss(.9,1.8,cam.d);S.px=near;S.grid=near*.5;S.circ=1-ss(1.6,2.6,cam.d);
+  if(aimAt){const q=still?1:1-exp(-dt*3.2);for(const k of['x','y','z','el'])cam[k]+=(aimAt[k]-cam[k])*q;cam.d*=(aimAt.d/cam.d)**q;if(abs(cam.d/aimAt.d-1)<.002)aimAt=null}
+  if(!touches.size&&abs(vaz)>1e-4&&!still){cam.az+=vaz;vaz*=exp(-dt*5)}}}
+function frame(now){requestAnimationFrame(frame);const dt=clamp((now-last)/1e3,.001,.05);
+ if(last&&!document.hidden){ms+=now-last;if(++frames==60){stat.frame=ms/60;if(ms/60>21&&sharp>.8&&++slow>1){sharp*=.85;slow=0}frames=ms=0}}   // slow machine: draw fewer pixels
+ last=now;act(dt);$('#prog').style.width=mode=='story'?t/END*100+'%':0;draw()}
+begin(+url.get('seed')||8);
+if(frozen){t=+url.get('t');playing=false;if(t>END){t=END;story(t);btn();explore();if(url.has('lake')){choose([...lakes].sort((a,b)=>b.ha-a.ha)[+url.get('lake')]);Object.assign(cam,aimAt);aimAt=null}if(url.has('band'))band=+url.get('band');if(url.has('own'))S.goal=S.hand=0;marks();act(0);S.sheet=1}else{story(t);btn()}
+ const again=()=>{draw();requestAnimationFrame(again)};again();$('#prog').style.width=min(1,t/END)*100+'%'}
+else{if(still){t=8-.01;story(t);playing=false}btn();requestAnimationFrame(frame)}
+</script>
+</html>

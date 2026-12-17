@@ -1,0 +1,68 @@
+<dialog aria-label="Details from the lakeSR and siteSR documentation"><div id="shut"><button id="close">Close</button></div><div id="sheet">
+<section id="s1"><h2>Lakes</h2>
+<p><b>What it is.</b> lakeSR is surface reflectance and surface temperature for every lake, pond and reservoir of 1 hectare or more in the United States and its territories. It is part of AquaMatch, the revision of AquaSat.</p>
+<p><b>Where the lakes come from.</b> The National Hydrography Dataset, Best Resolution: feature types 390 (lake or pond) and 436 (reservoir). Waterbodies that dry up for part of the year need at least 4 hectares. That gives 1,102,446 waterbodies; 416,721 of them are outside the lower 48 states.</p>
+<p><b>What changed.</b> LimnoSat-US started at 10 hectares and stayed in the lower 48. In Wisconsin it had 2,694 lakes; lakeSR has 14,884, in a state with more than 15,000.</p>
+<p><b>Names.</b> Each lake has a <code>lakeSR_id</code>: its four-digit watershed (HUC4) and a number, such as <code>1102_955</code>.</p>
+<h3>The family</h3>
+<table><tr><th>Dataset</th><th>What it holds</th></tr><tr><td>lakeSR</td><td>One point in every lake of 1 hectare or more</td></tr><tr><td>siteSR</td><td>The places where people sample water</td></tr><tr><td>riverSR</td><td>The same idea for rivers</td></tr><tr><td>AquaMatch harmonize</td><td>The samples: Secchi depth, chlorophyll a, dissolved organic carbon, suspended solids, CDOM and water color</td></tr><tr><td>Matchups</td><td>Samples and satellite passes joined, to build models of water quality</td></tr></table></section>
+
+<section id="s2"><h2>Satellites</h2>
+<table><tr><th>Satellite</th><th>Dates used</th><th>Shades per band</th><th>Decimals kept</th></tr>
+<tr><td>Landsat 4</td><td>Jul 1982 to Dec 1993</td><td>256</td><td>3</td></tr><tr><td>Landsat 5</td><td>Mar 1984 to Nov 2011</td><td>256</td><td>3</td></tr><tr><td>Landsat 7</td><td>May 1999 to Dec 2019</td><td>256</td><td>3</td></tr><tr><td>Landsat 8</td><td>Feb 2013 to Oct 2026</td><td>4,096</td><td>4</td></tr><tr><td>Landsat 9</td><td>Sep 2021 to Oct 2026</td><td>16,384</td><td>5</td></tr></table>
+<p><b>Landsat 7 has two quirks.</b> Its scan-line corrector failed on May 31, 2003, so later pictures have stripes of missing ground; lakeSR leaves those gaps as they are. Its orbit also drifted, so lakeSR stops using it at the end of 2019.</p>
+<p><b>The pictures.</b> Landsat Collection 2, Tier 1, Level 2: already corrected for the air between satellite and ground. Landsat 4, 5 and 7 use a method called LEDAPS; 8 and 9 use one called LaSRC.</p>
+<p><b>Bands.</b> Blue, green, red, near infrared (NIR) and two shortwave infrared bands (SWIR1 and SWIR2), at 30 meters. Temperature is measured more coarsely, at 120 m (Landsat 4 and 5), 60 m (7) and 100 m (8 and 9), then resampled to 30 m. So neighboring temperature pixels are not independent. Landsat 8 and 9 also have an aerosol band; use it only as a diagnostic.</p></section>
+
+<section id="s3"><h2>One point</h2>
+<p><b>Why one point.</b> Reading every pixel of every lake would take far more computing, and large lakes cross the edges of Landsat scenes. A point keeps each lake whole.</p>
+<p><b>How it is found.</b> The pole of inaccessibility is the point farthest from any shore, found to 1 cm with the R package <code>polylabelr</code>. Islands count as shore.</p>
+<p><b>Is the shore too close?</b> Four flags compare the distance to shore with the circle plus one pixel. A flag of 1 means the shore may be in the reading.</p>
+<table><tr><th>Flag</th><th>Shore closer than</th></tr><tr><td><code>flag_optical_shoreline</code></td><td>150 m</td></tr><tr><td><code>flag_thermal_TM_shoreline</code> (4, 5)</td><td>240 m</td></tr><tr><td><code>flag_thermal_ETM_shoreline</code> (7)</td><td>180 m</td></tr><tr><td><code>flag_thermal_TIRS_shoreline</code> (8, 9)</td><td>220 m</td></tr></table>
+<p><b>What it assumes.</b> The shoreline is fixed, though real lakes rise and shrink. And no flag says when the lake bed shows through clear, shallow water.</p></section>
+
+<section id="s4"><h2>Field sites</h2>
+<p><b>Where they come from.</b> 1,099,364 sites from the Water Quality Portal and 192,508 from the USGS National Water Information System.</p>
+<p><b>Which can be seen.</b> At least one pixel within 200 meters must have held water at least 80% of the time in the 38-year JRC Global Surface Water record. That removes 67.4% of sites. Most of those lost are on streams.</p>
+<table><tr><th>Type</th><th>Sites Landsat can see</th></tr><tr><td>Lake or reservoir</td><td>176,762</td></tr><tr><td>Stream</td><td>128,092</td></tr><tr><td>Estuary</td><td>105,121</td></tr><tr><td>Other</td><td>7,589</td></tr><tr><td>Ditch or canal</td><td>2,442</td></tr><tr><td>Pond</td><td>1,069</td></tr></table>
+<p><b>Which share a reading.</b> Sites whose 200 meter circles overlap by 75% or more (about 79 meters apart) and that sit on the same water feature. Of the sites grouped away, 53.7% had exactly the same coordinates as another. The largest group joins 166 stream sites.</p>
+<p><b>What each site carries.</b> Its watershed (<code>flag_HUC8</code>, 0 to 4), its nearest waterbody (<code>flag_wb</code>, 0 to 4) and nearest stream line (<code>flag_fl</code>, 0 to 5). Low numbers mean a close match. The waterbody flag, for instance: 0 inside it, 1 within 200 m, 2 within 500 m, 3 farther, 4 not assigned.</p></section>
+
+<section id="s5"><h2>Pixels</h2>
+<p>The work runs on Google Earth Engine, one Landsat scene footprint (a path-row) at a time. The whole circle must lie inside the footprint.</p>
+<h3>What is dropped</h3>
+<table><tr><th>Check</th><th>Rule</th></tr><tr><td>Cloud, cloud edge, shadow, snow, ice</td><td>Landsat’s own quality band</td></tr><tr><td>Hill shadow</td><td>Terrain toward the sun, searched to 100 pixels (about 3 km)</td></tr><tr><td>Not open water</td><td>The water test below</td></tr><tr><td>Haze, Landsat 4, 5, 7</td><td>Atmospheric opacity above 0.3</td></tr><tr><td>Haze, Landsat 8, 9</td><td>Medium or high aerosol</td></tr><tr><td>Sun glint</td><td>Any band at 0.2 or more</td></tr><tr><td>Impossible values</td><td>Any band below −0.01. Slightly negative is allowed, so very dark lakes stay in</td></tr><tr><td>Saturated or empty</td><td>Sensor overloaded, or no data</td></tr></table>
+<h3>The water test</h3>
+<p>It is adapted from the USGS Dynamic Surface Water Extent (DSWE), which sorts pixels into classes.</p>
+<table><tr><th>Version</th><th>Pixels it keeps</th></tr><tr><td>DSWE1</td><td>Confident open water. The main product, and the one shown here</td></tr><tr><td>DSWE1a</td><td>The same, plus bright green water: green above 0.05 and red below 0.04. Experimental; set on the Illinois and Ohio Rivers</td></tr><tr><td>DSWE3</td><td>Water with plants in it</td></tr></table>
+<h3>What is written down</h3>
+<p>For each band, the median, mean and standard deviation (<code>med_</code>, <code>mean_</code>, <code>sd_</code>), and the lowest temperature. Also how many pixels each check removed (<code>pCount_…</code>) and how much of the circle was cloud or hill shadow (<code>prop_clouds</code>, <code>prop_hillShadow</code>). <code>pCount_ir_glint</code> counts possible glint in the infrared but removes nothing.</p></section>
+
+<section id="s6"><h2>Records</h2>
+<p>After the pixels, each reading has to pass three tests:</p>
+<ul><li><b>A good scene:</b> image quality of 8 or 9 out of 9.</li><li><b>Enough water:</b> at least 8 pixels kept. AquaSat asked for 10; lakeSR’s pixel checks are stricter, so it can ask for fewer.</li><li><b>No leftover glint:</b> NIR below 0.1, or both SWIR bands below 0.1.</li></ul>
+<table><tr><th>lakeSR, DSWE1</th><th>Before</th><th>After</th></tr><tr><td>Landsat 4</td><td>1,049,754</td><td>446,517</td></tr><tr><td>Landsat 5</td><td>108,753,485</td><td>53,914,881</td></tr><tr><td>Landsat 7</td><td>101,469,754</td><td>50,725,065</td></tr><tr><td>Landsat 8</td><td>61,182,898</td><td>29,225,529</td></tr><tr><td>Landsat 9</td><td>21,555,781</td><td>10,260,806</td></tr></table>
+<p><b>Temperature is flagged, not removed.</b> <code>flag_temp_min</code> is 2 below freezing, which can mean ice or a missed cloud. <code>flag_temp_max</code> is 2 at 40 °C or more. Leave those temperatures out, and look twice at the colors beside them.</p></section>
+
+<section id="s7"><h2>Handoff</h2>
+<p><b>Why it is needed.</b> The satellites differ in their sensors and in how their pictures are corrected for air. So lakeSR gives lines that move readings onto one satellite’s scale: Landsat 7’s or Landsat 8’s. Landsat 4 is treated like 5, and 9 like 8. Only Landsat 7 readings can be moved to the Landsat 8 scale, because 5 and 8 never flew together, so that record is shorter.</p>
+<h3>The Roy method (the one used on this page)</h3>
+<p>Pair readings of the same lake by two satellites one day apart, where neighboring paths overlap. Use only clear circles, scenes with 50% cloud or less, ordinary temperatures and no shoreline flag. Then fit a Deming line, which allows for error in both satellites, to 10,000 random pairs. There were 5,305,194 pairs for Landsat 5 and 7, and 2,901,579 for 7 and 8.</p>
+<table><tr><th>To Landsat 7</th><th>From Landsat 5</th><th>From Landsat 8</th></tr><tr><td>Blue</td><td>−0.001 + 1.021 x</td><td>0.011 + 0.989 x</td></tr><tr><td>Green</td><td>−0.003 + 0.987 x</td><td>0.009 + 0.947 x</td></tr><tr><td>Red</td><td>−0.004 + 1.028 x</td><td>0.007 + 0.980 x</td></tr><tr><td>NIR</td><td>−0.004 + 0.974 x</td><td>0.008 + 1.217 x</td></tr><tr><td>SWIR1</td><td>0.000 + 0.916 x</td><td>0.000 + 1.554 x</td></tr><tr><td>SWIR2</td><td>0.000 + 0.969 x</td><td>−0.001 + 1.483 x</td></tr><tr><td>Temperature (K)</td><td>1.229 + 0.996 x</td><td>10.318 + 0.961 x</td></tr></table>
+<h3>The Gardner method</h3>
+<p>Compare the whole spread of readings instead of pairs: take the 1st to 99th percentiles of each satellite over the years they share, and fit a curve. It is kept so that lakeSR can be used beside riverSR.</p>
+<p class="warn"><b>The published files are not handed off.</b> You apply the lines yourself, from the handoff file. The documentation calls this an absolute requirement for any time series.</p></section>
+
+<section id="s8"><h2>Using it</h2>
+<p class="warn"><b>Use version v2026-10-29 or later.</b> Earlier versions have a fault in the aerosol mask, so their Landsat 8 and 9 data and all their handoffs should not be used. Lake and site ids changed too, so do not mix versions.</p>
+<p><b>Start with AquaMatchr,</b> an R package that fetches the lakeSR files and the handoffs. You only need the code below to rebuild the dataset.</p>
+<h3>The files</h3>
+<ul><li><b>Locations:</b> every lake’s point, its ids and shoreline flags.</li><li><b>NHD manifest:</b> which map files the lakes came from.</li><li><b>Readings:</b> one feather file per satellite and water test, or csv files split by region (HUC2).</li><li><b>Scenes:</b> details of each Landsat picture, joined by <code>sat_id</code>.</li><li><b>Handoffs:</b> the lines above, for every band and method.</li></ul>
+<h3>The code</h3>
+<p>The pipeline is written in R and Python and run by the R package <code>targets</code>, which redoes only what has changed.</p>
+<table><tr><th>Step</th><th>What it does</th></tr><tr><td>a</td><td>Finds each lake’s point</td></tr><tr><td>b</td><td>Sends 780 path-rows to Earth Engine, in groups of up to 5,000 lakes. The last run took about a month</td></tr><tr><td>c</td><td>Gathers the results</td></tr><tr><td>d</td><td>Applies the reading tests and writes the files</td></tr><tr><td>e</td><td>Fits the handoffs</td></tr><tr><td>y, z</td><td>Build the documentation</td></tr></table>
+<p>siteSR has four steps of its own: gather the sites, test which can be seen, read them (688 path-rows, about four days) and filter. Earth Engine has limited free computing per project each month since April 2026, and that limit sets the pace.</p>
+<h3>What to keep in mind</h3>
+<p>Both air corrections were built for land. Water sends back so little light that a small error in the air can be large beside the water’s own signal. The documentation calls the result an acceptable tradeoff for lakes when it is checked hard and handed off.</p>
+<p>Source: the AquaMatch lakeSR and siteSR documentation, ROSSyndicate, December 14, 2026.</p></section>
+</div></dialog>

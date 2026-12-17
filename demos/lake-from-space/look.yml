@@ -1,0 +1,62 @@
+name: lakemap
+authority: source
+from: "The AquaMatch lakeSR / siteSR bookdown: the site-grouping maps (Figs. 3.8 to 3.13), the buffer-overlap diagram (Fig. 3.7) and the path-overlap diagram in section 8.2"
+ground: light
+
+color:
+  bg: "#f5f3ec"
+  ink: "#1d2a35"
+  ink2: "#42505c"
+  ink3: "#5d6a75"
+  drop: "#cde0ef"
+
+meanings:
+  lake:
+    color: "#2e5a82"
+    means: water, and its shoreline on the map
+    backup: pale blue fill with a dark outline, and an italic name
+  read:
+    color: "#c04f15"
+    means: what lakeSR reads and keeps, on one common scale
+    backup: diamonds, dashed circles, filled dots
+    turn: true
+  own:
+    color: "#5b2a86"
+    means: a reading still on its own satellite's scale
+    backup: hollow dots, and they sit off the line
+
+type:
+  display: 'Aptos, "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif'
+  display-weight: 700
+  text: 'Aptos, "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif'
+
+finish:
+  land: relief
+  lines: ink
+  block: "#b9b2a2"
+  floor: shadow
+  corners: 4px
+  bar: 12px
+  bar-corners: 0px
+
+diagram: "ggplot theme_bw as in the book: white panel, thin frame, pale grey grid; horizontal bars stacked by step, as in the QA summaries"
+camera: "a map you can lean over: whole district, one slow dive to a single lake, one pull back"
+pace: "about two and a half minutes; each line held seven to nine seconds"
+
+voice:
+  register: "a colleague at the next desk: plain short lines, with the book's own name kept for the things that have one (lakeSR, pole of inaccessibility, handoff)"
+  person: "third person: lakeSR does this"
+  sample: "lakeSR reads each lake at one point."
+  avoid: "column names in the story, alarm, praise for the dataset, a closing slogan"
+
+borrowed:
+  - "cream land (#f5f3ec), pale blue water (#cde0ef) and a dark blue shoreline (#2e5a82): the site-grouping maps, measured off Fig. 3.10"
+  - "a diamond for the place that is read, inside a dashed orange circle: Figs. 3.8 to 3.13"
+  - "burnt orange (#c04f15): the Landsat 8 frame in the path-overlap diagram; a darker cousin of the maps' #e06e2d, so that small text can be read"
+  - "purple for what is still on its own: the ungrouped triangles in Fig. 3.10, lightened"
+  - "the grey strip where two paths overlap: the path-overlap diagram"
+  - "italic blue lake names: Fig. 3.10"
+  - "ending on the rule the book calls an absolute requirement: section 5.3.1"
+left:
+  - "the red, green, teal and purple default colours for the missions in the last figure: four colours for one idea (which satellite) when only one split matters (common scale or not)"
+  - "the viridis bars of the QA summaries: their order is carried by position here"
